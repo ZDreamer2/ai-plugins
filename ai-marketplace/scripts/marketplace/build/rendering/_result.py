@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass, field
 
-from ._constructs import CodexConstructFinding, PiConstructFinding
+from ._constructs import (
+    AgyConstructFinding, CodexConstructFinding, PiConstructFinding,
+)
 
 
 @dataclass
@@ -11,4 +13,6 @@ class FileRendering:
 
     content: str
     extra_files: dict[str, str] = field(default_factory=dict)
-    findings: list[CodexConstructFinding | PiConstructFinding] = field(default_factory=list)
+    findings: list[
+        CodexConstructFinding | PiConstructFinding | AgyConstructFinding
+    ] = field(default_factory=list)

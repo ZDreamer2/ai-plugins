@@ -12,7 +12,7 @@ set -euo pipefail
 MARKETPLACE_PYTHON=${MARKETPLACE_PYTHON:-python3}
 
 case "$AGENT_TREE" in
-  claude|codex|pi) ;;
+  claude|codex|pi|agy) ;;
   *) echo 'Unknown distribution tree' >&2; exit 1 ;;
 esac
 [[ "$CI_COMMIT_SHA" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || {

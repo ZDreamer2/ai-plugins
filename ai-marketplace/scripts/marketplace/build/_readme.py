@@ -5,7 +5,9 @@ from pathlib import Path
 from string import Template
 
 
-HOST_NAMES = {"claude": "Claude Code", "codex": "Codex", "pi": "Pi"}
+HOST_NAMES = {
+    "claude": "Claude Code", "codex": "Codex", "pi": "Pi", "agy": "Antigravity",
+}
 
 
 def distribution_readmes(source: Path) -> dict[str, str]:

@@ -74,14 +74,16 @@ class BuildCliTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("Building 1 plugin(s)", result.stdout)
         output = self.source / "@build"
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             self.assertIn(f"{host}: 2 source file(s)", result.stdout)
             script = output / host / "group/demo/bin/tool"
             self.assertEqual(0o755, script.stat().st_mode & 0o777)
         self.assertIn("policy.allow_implicit_invocation: false", result.stdout)
         self.assertIn("codex-report.md", result.stdout)
         self.assertIn("pi-report.md", result.stdout)
+        self.assertIn("agy-report.md", result.stdout)
         self.assertTrue((output / "codex/group/demo/skills/run/agents/openai.yaml").is_file())
+        self.assertTrue((output / "agy/group/demo/plugin.json").is_file())
         self.assertIn(b"name: demo-run", (output / "pi/group/demo/skills/run/SKILL.md").read_bytes())
         for path, content in before.items():
             self.assertEqual(content, (self.source / path).read_bytes())
@@ -98,11 +100,11 @@ class BuildCliTests(unittest.TestCase):
     def test_copied_builder_generates_and_narrates_distribution_readmes(self) -> None:
         self.write(".marketplace/readme.json", json.dumps({
             "marketplace": "Example", "source_url": "https://example.org/source",
-            "installation": dict.fromkeys(("claude", "codex", "pi"), "Install here."),
+            "installation": dict.fromkeys(("claude", "codex", "pi", "agy"), "Install here."),
         }).encode())
         result = self.run_cli("--dir", str(self.source))
         self.assertEqual(0, result.returncode, result.stderr)
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             self.assertIn(f"{host}/README.md: generated distribution README", result.stdout)
             text = (self.source / "@build" / host / "README.md").read_text()
             self.assertIn("Install here.", text)
@@ -164,6 +166,7 @@ class BuildCliTests(unittest.TestCase):
             self.assertNotIn(b"BUNDLE_REPLACE_BEGIN", content)
         self.assertFalse((output / "codex/@setup").exists())
         self.assertFalse((output / "pi/@setup").exists())
+        self.assertFalse((output / "agy/@setup").exists())
 
     def test_build_composes_with_independent_validator(self) -> None:
         result = self.run_cli("--dir", str(self.source))
@@ -196,7 +199,7 @@ class BuildCliTests(unittest.TestCase):
         first = self.run_tool(checkout_plugin / "scripts/build.py", "--dir", str(self.source))
         self.assertEqual(0, first.returncode, first.stderr)
         self.assertIn("Building 2 plugin(s)", first.stdout)
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             self.assertEqual(b"#!/bin/sh\n", (first_output / host / "group/demo/bin/tool").read_bytes())
             self.assertTrue((first_output / host / "ai/ai-marketplace/scripts/build.py").is_file())
             self.assertFalse((first_output / host / "ai/ai-marketplace/ai-plugin.yml").exists())

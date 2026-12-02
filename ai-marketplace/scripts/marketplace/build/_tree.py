@@ -7,7 +7,7 @@ import shutil
 
 from marketplace.source import SourceInventory, plugin_root_of
 
-from ._reports import CodexConstructReport, PiConstructReport
+from ._reports import AgyConstructReport, CodexConstructReport, PiConstructReport
 from .rendering import render_file_result
 
 
@@ -106,10 +106,14 @@ def replace_tree(path: Path) -> None:
 def render_tree(
     inventory: SourceInventory, entries: tuple[SourceEntry, ...],
     tree: Path, host: str, dry_run: bool, readme: str | None = None,
-) -> tuple[int, tuple[str, ...], CodexConstructReport | PiConstructReport | None]:
+) -> tuple[
+    int, tuple[str, ...],
+    CodexConstructReport | PiConstructReport | AgyConstructReport | None,
+]:
     report = (
         CodexConstructReport() if host == "codex"
-        else PiConstructReport() if host == "pi" else None
+        else PiConstructReport() if host == "pi"
+        else AgyConstructReport() if host == "agy" else None
     )
     if not dry_run:
         replace_tree(tree)

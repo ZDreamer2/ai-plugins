@@ -2,8 +2,9 @@
 
 from marketplace.source import SourceInventory, plugin_root_of
 
+from ._agy import render_agy_skill
 from ._codex import render_codex_skill
-from ._constructs import scan_codex, scan_pi
+from ._constructs import scan_agy, scan_codex, scan_pi
 from ._editing_context import source_frontmatter
 from ._placeholders import reject_legacy_includes, substitute
 from ._pi import render_pi_skill
@@ -54,6 +55,14 @@ def _render_owned_file_result(
             if basename == "SKILL.md" and parent in plugin.skills:
                 result = render_pi_skill(shared, relative, plugin)
         result.findings.extend(scan_pi(result.content, inventory))
+    elif host == "agy":
+        relative = (
+            logical_path if root == "." else logical_path[len(root) + 1:]
+        ) if root is not None else None
+        parts = relative.split("/") if relative is not None else []
+        if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
+            result = render_agy_skill(shared, relative)
+        result.findings.extend(scan_agy(result.content, inventory))
     return result
 
 
@@ -70,7 +79,7 @@ def _render_markdown(
     content: str, logical_path: str, host: str, inventory: SourceInventory,
     root: str | None, published: frozenset[str] | None = None,
 ) -> str:
-    if host not in ("claude", "codex", "pi"):
+    if host not in ("claude", "codex", "pi", "agy"):
         raise ValueError(f"Unknown agent tree '{host}'.")
     header, body, templated = source_frontmatter(content, logical_path)
     reject_legacy_includes(header + body, logical_path)

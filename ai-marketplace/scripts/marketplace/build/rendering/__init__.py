@@ -39,11 +39,12 @@ from marketplace.source.read_marketplace_identity(source_dir). Omission preserve
 zd-plugins defaults; the builder loads configuration once before output mutation.
 """
 
+from ._agy import agy_plugin_metadata
 from ._claude import claude_marketplace_metadata, claude_plugin_metadata
 from ._codex import codex_marketplace_metadata, codex_plugin_metadata
 from ._constructs import (
-    CodexConstruct, CodexConstructFinding, PiConstruct, PiConstructFinding,
-    scan_codex, scan_pi,
+    AgyConstruct, AgyConstructFinding, CodexConstruct, CodexConstructFinding,
+    PiConstruct, PiConstructFinding, scan_agy, scan_codex, scan_pi,
 )
 from ._markdown import render_file, render_file_result, render_markdown
 from ._pi import pi_package_metadata, pi_plugin_metadata, preflight_pi
@@ -56,4 +57,5 @@ __all__ = [
     "CodexConstructFinding", "scan_codex",
     "pi_package_metadata", "pi_plugin_metadata", "preflight_pi",
     "PiConstruct", "PiConstructFinding", "scan_pi",
+    "agy_plugin_metadata", "AgyConstruct", "AgyConstructFinding", "scan_agy",
 ]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build standalone Claude Code, Codex and Pi marketplace distributions."""
+"""Build standalone Claude Code, Codex, Pi and Antigravity marketplace distributions."""
 
 import argparse
 import sys

@@ -9,7 +9,7 @@ from marketplace.build.rendering import render_file, render_markdown
 from marketplace.source import discover_source
 
 
-HOSTS = ("claude", "codex", "pi")
+HOSTS = ("claude", "codex", "pi", "agy")
 
 
 def include(path: str, host: str | None = None) -> str:
@@ -43,7 +43,7 @@ class IncludeTests(unittest.TestCase):
         content = "Before.\n" + "\n".join(
             include(f"../../docs/{host}.md", host) for host in HOSTS
         ) + "\n\nAfter."
-        for host, tool in zip(HOSTS, ("Agent", "spawn_agent", "subagent")):
+        for host, tool in zip(HOSTS, ("Agent", "spawn_agent", "subagent", "invoke_subagent")):
             with self.subTest(host=host):
                 self.assertEqual(render_markdown(
                     content, self.logical_path, host, discover_source(self.root),
@@ -229,7 +229,7 @@ class IncludeTests(unittest.TestCase):
     def test_invalid_utf8_fragment_bytes_survive_composition(self) -> None:
         fixture = Path(__file__).with_name("include_invalid_utf8.bin").read_bytes()
         self.write("main/docs/bytes.md", fixture)
-        for host, tool in zip(HOSTS, (b"Agent", b"spawn_agent", b"subagent")):
+        for host, tool in zip(HOSTS, (b"Agent", b"spawn_agent", b"subagent", b"invoke_subagent")):
             with self.subTest(host=host):
                 self.assertEqual(self.render(include("../../docs/bytes.md"), host)
                                  .encode("utf-8", "surrogateescape"), b"Invalid: \xff\nTool: " + tool + b"\n")
