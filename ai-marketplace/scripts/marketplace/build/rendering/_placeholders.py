@@ -21,6 +21,7 @@ _ARGUMENT_NAMES = {
 _VALUES = {
     "SUBAGENT_TOOL": {
         "claude": "Agent", "codex": "spawn_agent", "pi": "subagent",
+        "agy": "invoke_subagent",
     },
     "FORK": {
         "claude": "the Agent tool with `subagent_type: fork` "
@@ -29,15 +30,19 @@ _VALUES = {
                  "(a fork: it inherits the parent session's context)",
         "pi": '`subagent` with `context: "fork"` and `model: "inherit"` '
               "(a fork: it inherits the parent session's context)",
+        "agy": '`invoke_subagent` with `TypeName: "self"` '
+               "(pass explicit context and artifact paths; Antigravity subagents start fresh)",
     },
     "SUBAGENT_FOLLOWUP_TOOL": {
         "claude": "SendMessage", "codex": "followup_task",
         "pi": "`subagent` with `steer` for a running child or `resume` "
               "for a completed child",
+        "agy": "send_message",
     },
     "QUESTION_TOOL": {
         "claude": "AskUserQuestion", "codex": "request_user_input_async",
         "pi": "ask_user_question",
+        "agy": "ask_question",
     },
 }
 
@@ -101,6 +106,9 @@ def substitute(
                 return "/skill:" + published
             if host == "claude":
                 return "/" + argument
+            if host == "agy":
+                skill = argument.split(":", 1)[1] if ":" in argument else argument
+                return "/" + skill
             qualified = argument if ":" in argument else f"{argument}:{argument}"
             return "$" + qualified
         return _VALUES[name][host]

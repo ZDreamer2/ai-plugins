@@ -35,6 +35,9 @@ can leave partial output after successful preflight; source inputs remain unchan
 """
 
 from ._build import BuildResult, TreeResult, build
-from ._reports import CodexConstructReport, PiConstructReport
+from ._reports import AgyConstructReport, CodexConstructReport, PiConstructReport
 
-__all__ = ["build", "BuildResult", "TreeResult", "CodexConstructReport", "PiConstructReport"]
+__all__ = [
+    "build", "BuildResult", "TreeResult",
+    "CodexConstructReport", "PiConstructReport", "AgyConstructReport",
+]

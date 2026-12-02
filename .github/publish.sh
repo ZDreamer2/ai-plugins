@@ -7,7 +7,7 @@ set -euo pipefail
 test "${GITHUB_REPOSITORY:-}" = ZDreamer2/ai-plugins
 test "${GITHUB_REF:-}" = refs/heads/master
 case "$AGENT_TREE" in
-  claude|codex|pi) ;;
+  claude|codex|pi|agy) ;;
   *) echo 'Unknown distribution tree' >&2; exit 1 ;;
 esac
 source "$GITHUB_WORKSPACE/.github/ssh.sh"

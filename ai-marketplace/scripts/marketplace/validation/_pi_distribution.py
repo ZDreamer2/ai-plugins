@@ -18,7 +18,7 @@ _VCS_DIRS = {
     '.git', '.hg',
 }
 _FORBIDDEN_ROOT = (
-    'package.json', '@common', 'pi-report.md', 'codex-report.md',
+    'package.json', '@common', 'pi-report.md', 'codex-report.md', 'agy-report.md',
     '.claude-plugin', '.agents', '@setup',
     '.gitlab-ci.yml', '.gitlab', '.github', '.marketplace',
 )

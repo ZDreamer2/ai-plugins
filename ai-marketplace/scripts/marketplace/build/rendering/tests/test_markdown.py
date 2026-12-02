@@ -73,10 +73,21 @@ class MarkdownTests(unittest.TestCase):
                 "${CLAUDE_PLUGIN_ROOT} $ARGUMENTS ${CLAUDE_SESSION_ID}\n"
                 "Quoted ${AGENT_TYPO} and $${AGENT_SKILL(alpha)}.\n"
             ),
+            "agy": (
+                "---\nname: authored\nuser-invocable: true\n---\n"
+                "Run `/alpha` and /load.\n"
+                'Use invoke_subagent; fork with `invoke_subagent` with `TypeName: "self"` '
+                "(pass explicit context and artifact paths; Antigravity subagents start fresh).\n"
+                "Follow up via send_message.\nAsk ask_question.\n"
+                "```text\ninvoke_subagent\n```\n"
+                "[doc](../docs/x.md); python3 ../scripts/run.py\n"
+                "${CLAUDE_PLUGIN_ROOT} $ARGUMENTS ${CLAUDE_SESSION_ID}\n"
+                "Quoted ${AGENT_TYPO} and $${AGENT_SKILL(alpha)}.\n"
+            ),
         }
         for host, output in expected.items():
             with self.subTest(host=host):
-                if host == "pi":
+                if host in ("pi", "agy"):
                     self.assertEqual(render_markdown(
                         content, "folder/skills/load/SKILL.md", host, self.source,
                     ), output)

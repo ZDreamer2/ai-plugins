@@ -1,4 +1,4 @@
-"""Compose source preflight, three host trees, metadata and installer bundles."""
+"""Compose source preflight, four host trees, metadata and installer bundles."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,6 +16,7 @@ from ._installers import build_installers
 from ._readme import distribution_readmes
 from ._tree import render_tree, source_entries, write_bytes
 from .rendering import (
+    agy_plugin_metadata,
     claude_marketplace_metadata, claude_plugin_metadata,
     codex_marketplace_metadata, codex_plugin_metadata,
     pi_package_metadata, pi_plugin_metadata, preflight_pi,
@@ -113,7 +114,8 @@ def build(
     output = (
         Path(output_dir) if output_dir is not None else source / "@build"
     ).resolve()
-    trees = tuple(output / host for host in ("claude", "codex", "pi"))
+    hosts = ("claude", "codex", "pi", "agy")
+    trees = tuple(output / host for host in hosts)
     if output == source or any(
         tree == source or tree in source.parents for tree in trees
     ):
@@ -125,6 +127,9 @@ def build(
     # Description validation is inventory-wide and precedes Pi name/content preflight.
     codex_manifests = [
         codex_plugin_metadata(plugin) for plugin in inventory.plugins
+    ]
+    agy_manifests = [
+        agy_plugin_metadata(plugin) for plugin in inventory.plugins
     ]
     entries, excluded_inputs = (
         source_entries(source, output) if inventory.plugins else ((), ())
@@ -157,7 +162,7 @@ def build(
     }
     if inventory.plugins:
         written_files.update(
-            output / f"{host}-report.md" for host in ("codex", "pi")
+            output / f"{host}-report.md" for host in ("codex", "pi", "agy")
         )
     for path in inputs:
         origin = path.resolve()
@@ -168,7 +173,7 @@ def build(
         if tree_overlap or origin in written_files:
             raise ValueError(f"Output '{output}' overlaps source input '{path}'.")
     if inventory.plugins:
-        for host, tree in zip(("claude", "codex", "pi"), trees):
+        for host, tree in zip(hosts, trees):
             count, generated, report = render_tree(
                 inventory, entries, tree, host, dry_run, readmes.get(host),
             )
@@ -189,6 +194,9 @@ def build(
                 elif host == "codex":
                     emit(prefix + ".codex-plugin/plugin.json",
                          codex_manifests[index], version)
+                elif host == "agy":
+                    emit(prefix + "plugin.json",
+                         agy_manifests[index], version)
                 else:
                     emit(prefix + "package.json",
                          pi_manifests[index], version)

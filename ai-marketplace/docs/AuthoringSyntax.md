@@ -75,7 +75,7 @@ The builder renders Markdown bodies with Jinja by default. Set `build-template: 
 {% endif %}
 ```
 
-- Includes name literal relative `.md` paths and resolve from the document declaring them. Nested includes inherit the current scope; a fragment's `{% set %}` affects that fragment and its descendants, not its caller. `build.host` is set by the builder (`claude`, `codex`, or `pi`).
+- Includes name literal relative `.md` paths and resolve from the document declaring them. Nested includes inherit the current scope; a fragment's `{% set %}` affects that fragment and its descendants, not its caller. `build.host` is set by the builder (`claude`, `codex`, `pi`, or `agy`).
 - Include paths MUST stay within the marketplace source root. Missing includes and cycles fail the build, including in inactive branches. Use `raw` blocks for literal Jinja syntax mixed with active directives. A fragment with `build-template: false` is included without evaluating its Jinja syntax.
 - Write static Markdown links and image paths relative to the file containing them. The build rebases them to the final output; external fragments MUST link to resources shipped by the consuming plugin. Paths inside code remain literal; agent-executed commands use the final output document as their base.
 - Include text needed inline; use a Markdown link for additional context the agent can read separately.

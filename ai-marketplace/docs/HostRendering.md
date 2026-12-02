@@ -1,6 +1,6 @@
 # Host Rendering for zd-plugins
 
-The build renders shared plugin sources for Claude Code, Codex and Pi. Use this reference when deciding how content behaves in each host; [authoring syntax](AuthoringSyntax.md) owns the rules for writing it. Development lifecycle and testing procedures belong to the consuming marketplace's guidance.
+The build renders shared plugin sources for Claude Code, Codex, Pi and Antigravity (AGY). Use this reference when deciding how content behaves in each host; [authoring syntax](AuthoringSyntax.md) owns the rules for writing it. Development lifecycle and testing procedures belong to the consuming marketplace's guidance.
 
 ## Generated metadata
 
@@ -11,6 +11,7 @@ The build renders shared plugin sources for Claude Code, Codex and Pi. Use this 
 | Claude Code | `.claude-plugin/plugin.json`: the resolved manifest, including additional source keys | `.claude-plugin/marketplace.json` |
 | Codex | `.codex-plugin/plugin.json`: `name`, `version`, `description`, `author`, plus `"skills": "./skills/"` when that folder exists | `.agents/plugins/marketplace.json` |
 | Pi | `package.json`: package identity and explicit skill/extension entry points; `.pi-plugin/plugin.json`: resolved name and version for bundled scripts | None; each plugin is an independent package |
+| Antigravity (AGY) | `plugin.json`: `$schema`, `name`, `version`, `description` and filtered `author` (`name`, `email`, `url`) | None; each plugin is self-contained |
 
 Marketplace branding comes from optional source-root `.marketplace/identity.json`: `name`, `owner`, `description`, `display_name` and `pi_package_prefix`. Claude uses the configured name, owner and description; Codex uses the name and `interface.displayName`; Pi prepends the package prefix to the resolved plugin name. The independent Pi validator reads the same source configuration. Missing configuration preserves zd-plugins defaults; present configuration requires all five fields and is validated before output replacement. See the [maintainer guide](../../@common/docs/Maintaining.md) for accepted values.
 
@@ -36,14 +37,14 @@ A Pi package with one skill has this shape:
 
 ## Skill frontmatter and identity
 
-| Source field | Claude Code | Codex | Pi |
-|--------------|-------------|-------|----|
-| `name` | Kept | Kept; invocation uses `$plugin:skill` | Rewritten to the namespaced name below |
-| `description` | Kept | Kept; argument hint appended | Kept unchanged |
-| `argument-hint` | Usage hint | Folded into description as `Usage: $plugin:skill <hint>.` | Dropped |
-| `disable-model-invocation` | Controls automatic invocation | `true` generates `agents/openai.yaml` with `policy.allow_implicit_invocation: false` | Kept |
-| `user-invocable` | Controls direct invocation | Dropped | Dropped |
-| Other fields | Kept | Dropped; non-default unsupported values reported | Keeps `license`, `compatibility`, `metadata`, `allowed-tools`; drops other fields |
+| Source field | Claude Code | Codex | Pi | Antigravity (AGY) |
+|--------------|-------------|-------|----|-------------------|
+| `name` | Kept | Kept; invocation uses `$plugin:skill` | Rewritten to the namespaced name below | Kept; invocation uses `/skill` |
+| `description` | Kept | Kept; argument hint appended | Kept unchanged | Kept; argument hint appended |
+| `argument-hint` | Usage hint | Folded into description as `Usage: $plugin:skill <hint>.` | Dropped | Folded into description as `Usage: /skill <hint>.` |
+| `disable-model-invocation` | Controls automatic invocation | `true` generates `agents/openai.yaml` with `policy.allow_implicit_invocation: false` | Kept | Kept |
+| `user-invocable` | Controls direct invocation | Dropped | Dropped | Dropped |
+| Other fields | Kept | Dropped; non-default unsupported values reported | Keeps `license`, `compatibility`, `metadata`, `allowed-tools`; drops other fields | Keeps `license`, `compatibility`; drops and reports other non-default fields |
 
 Descriptions are the routing signal Codex and Pi use before loading a skill. Codex folds the hint into that signal; Pi does not. Do not hand-write the generated Codex `agents/openai.yaml`: the build fails on a collision.
 
@@ -61,14 +62,14 @@ The agent reads linked context explicitly when needed and resolves script paths 
 
 Tools and skill invocations have different host names. These markers own the whole operation or invocation, not just its prefix. The extra `$` keeps the examples literal in this rendered reference:
 
-| Marker shown literally | Claude output | Codex output | Pi output |
-|-----------------------|---------------|--------------|-----------|
-| `$${AGENT_SUBAGENT_TOOL}` | `Agent` | `spawn_agent` | `subagent` |
-| `$${AGENT_FORK}` | the Agent tool with `subagent_type: fork` | `spawn_agent` with `fork_turns: "all"` | `subagent` with `context: "fork"` and `model: "inherit"` |
-| `$${AGENT_SUBAGENT_FOLLOWUP_TOOL}` | `SendMessage` | `followup_task` | `subagent` with `steer` for a running child or `resume` for a completed child |
-| `$${AGENT_QUESTION_TOOL}` | `AskUserQuestion` | `request_user_input_async` | `ask_user_question` |
-| `$${AGENT_SKILL(example)}` | `/example` | `$example:example` | `/skill:example` |
-| `$${AGENT_SKILL(example:run)}` | `/example:run` | `$example:run` | `/skill:example-run` |
+| Marker shown literally | Claude output | Codex output | Pi output | Antigravity (AGY) output |
+|-----------------------|---------------|--------------|-----------|--------------------------|
+| `$${AGENT_SUBAGENT_TOOL}` | `Agent` | `spawn_agent` | `subagent` | `invoke_subagent` |
+| `$${AGENT_FORK}` | the Agent tool with `subagent_type: fork` | `spawn_agent` with `fork_turns: "all"` | `subagent` with `context: "fork"` and `model: "inherit"` | `invoke_subagent` with `TypeName: "self"` (fresh context) |
+| `$${AGENT_SUBAGENT_FOLLOWUP_TOOL}` | `SendMessage` | `followup_task` | `subagent` with `steer` for a running child or `resume` for a completed child | `send_message` |
+| `$${AGENT_QUESTION_TOOL}` | `AskUserQuestion` | `request_user_input_async` | `ask_user_question` | `ask_question` |
+| `$${AGENT_SKILL(example)}` | `/example` | `$example:example` | `/skill:example` | `/example` |
+| `$${AGENT_SKILL(example:run)}` | `/example:run` | `$example:run` | `/skill:example-run` | `/run` |
 
 The fork marker also renders a gloss explaining inherited parent context. It owns a whole phrase because hosts express the fork through different arguments; substituting a tool name alone would not specify the operation.
 
@@ -90,10 +91,11 @@ Claude skill text can use `$ARGUMENTS` for invocation arguments, `$ARGUMENTS[N]`
 
 ## Construct reports
 
-The build writes `codex-report.md` and `pi-report.md` beside the generated trees. They list constructs left literal, grouped by plugin or shared origin, with file and line:
+The build writes `codex-report.md`, `pi-report.md` and `agy-report.md` beside the generated trees. They list constructs left literal, grouped by plugin or shared origin, with file and line:
 
 - Codex: host variables, tool names, skill invocation wording, `AI_DOC_PLUGIN` references and dropped frontmatter.
 - Pi: host-specific invocations, tools, variables and roots, and cross-plugin references.
+- Antigravity (AGY): host variables, non-AGY tool names, qualified cross-host skill invocations, `AI_DOC_PLUGIN` references and dropped frontmatter.
 
 Reports scan skills, supporting documents, examples and meta documents. Their lexical finding counts are not counts of broken skills: they are adaptation backlogs, not build gates. Reports remain outside published build repositories; CI keeps them in the pipeline artifact.
 

@@ -1,4 +1,4 @@
-"""Find literal host constructs in final Codex and Pi Markdown."""
+"""Find literal host constructs in final Codex, Pi and Antigravity Markdown."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -59,6 +59,34 @@ class PiConstructFinding:
     """One construct left literal, with its rendered Pi line number."""
 
     category: PiConstruct
+    line: int
+    text: str
+
+
+class AgyConstruct(Enum):
+    """Adaptation decisions, in the order used by the Antigravity report."""
+
+    HOST_VARIABLE = "host_variable"
+    HOST_TOOL = "host_tool"
+    SKILL_INVOCATION = "skill_invocation"
+    CROSS_PLUGIN_REFERENCE = "cross_plugin_reference"
+    SKILL_FRONTMATTER = "skill_frontmatter"
+
+    def title(self) -> str:
+        return {
+            self.HOST_VARIABLE: "Host variables and roots",
+            self.HOST_TOOL: "Host tool names and arguments",
+            self.SKILL_INVOCATION: "Skill invocation wording",
+            self.CROSS_PLUGIN_REFERENCE: "Cross-plugin references",
+            self.SKILL_FRONTMATTER: "Skill frontmatter",
+        }[self]
+
+
+@dataclass(frozen=True)
+class AgyConstructFinding:
+    """One match; frontmatter lines refer to source, other lines to output."""
+
+    category: AgyConstruct
     line: int
     text: str
 
@@ -154,6 +182,46 @@ def scan_pi(
         )))
     return [
         PiConstructFinding(category, index, match.group())
+        for index, line in enumerate(content.split("\n"), start=1)
+        for category, pattern in patterns
+        for match in pattern.finditer(line)
+    ]
+
+
+_AGY_PATTERNS = (
+    (AgyConstruct.HOST_VARIABLE, re.compile(
+        r"\$\{(?:CLAUDE|CODEX)_[A-Z_]+\}|"
+        r"\$(?:ARGUMENTS|CODEX_HOME|[0-9]+)(?![A-Za-z0-9_])",
+    )),
+    (AgyConstruct.HOST_TOOL, re.compile(
+        r"(?<![A-Za-z0-9_-])(?:"
+        + "|".join(re.escape(term) for term in _PI_TOOL_NAMES)
+        + r")(?![A-Za-z0-9_-])",
+    )),
+    (AgyConstruct.CROSS_PLUGIN_REFERENCE, _CROSS_PLUGIN),
+)
+
+
+def scan_agy(
+    content: str, inventory: SourceInventory,
+) -> list[AgyConstructFinding]:
+    """Report remaining non-Antigravity host constructs in rendered Markdown."""
+    names = sorted(
+        pi_source_skill_names(inventory),
+        key=lambda name: len(name.encode("utf-8", "surrogateescape")),
+        reverse=True,
+    )
+    qualified = [name for name in names if ":" in name]
+    patterns = list(_AGY_PATTERNS)
+    if qualified:
+        patterns.append((AgyConstruct.SKILL_INVOCATION, _slash_pattern(qualified)))
+        patterns.append((AgyConstruct.SKILL_INVOCATION, re.compile(
+            r"(?<![A-Za-z0-9_$])\$(?:"
+            + "|".join(re.escape(name) for name in qualified)
+            + r")(?![A-Za-z0-9_:-])",
+        )))
+    return [
+        AgyConstructFinding(category, index, match.group())
         for index, line in enumerate(content.split("\n"), start=1)
         for category, pattern in patterns
         for match in pattern.finditer(line)

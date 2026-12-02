@@ -87,7 +87,7 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(variables["PUBLICATION_TOKEN"], "$" + host.upper() + "_BUILD_REPO_TOKEN")
 
     def test_empty_targets_modes_noop_and_source_only_ci(self) -> None:
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             with self.subTest(host=host):
                 target = self.destination(host)
                 result = self.publish(host, target)

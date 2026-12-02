@@ -37,7 +37,7 @@ class ExtractionTests(unittest.TestCase):
         path = "ai-doc/Formats/SkillDoc/Types/HubSkill.format.md"
         text = (ROOT / path).read_text(encoding="utf-8")
         inventory = discover_source(ROOT)
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             with self.subTest(host=host):
                 rendered = render_file(text, path, host, inventory)
                 self.assertEqual(rendered.count("${AGENT_SKILL(rm)}"), 3)
@@ -78,7 +78,7 @@ class ExtractionTests(unittest.TestCase):
                 )
                 if host == "claude":
                     self.assertEqual(catalog["owner"], {"name": "ZDreamer2"})
-            for host in ("claude", "codex", "pi"):
+            for host in ("claude", "codex", "pi", "agy"):
                 tree = output / host
                 readme = (tree / "README.md").read_text()
                 self.assertIn("https://github.com/ZDreamer2/ai-plugins", readme)
@@ -95,6 +95,9 @@ class ExtractionTests(unittest.TestCase):
                     if host == "pi":
                         package = json.loads((plugin / "package.json").read_text())
                         self.assertEqual(package["name"], "@zdreamer2/pi-plugin-" + name)
+                    elif host == "agy":
+                        metadata = json.loads((plugin / "plugin.json").read_text())
+                        self.assertEqual(metadata["name"], name)
                     else:
                         metadata = json.loads((plugin / f".{host}-plugin/plugin.json").read_text())
                         self.assertEqual(metadata["name"], name)
@@ -114,6 +117,7 @@ class ExtractionTests(unittest.TestCase):
                     "claude": ("ai-doc-ref", "/ai-doc:ai-doc-ref"),
                     "codex": ("ai-doc-ref", "$ai-doc:ai-doc-ref"),
                     "pi": ("ai-doc-ai-doc-ref", "/skill:ai-doc-ai-doc-ref"),
+                    "agy": ("ai-doc-ref", "/ai-doc-ref"),
                 }[host]
                 self.assertEqual(metadata["name"], expected_name)
                 self.assertIn(invocation, (tree / "ai-doc/HowToUse.md").read_text())
