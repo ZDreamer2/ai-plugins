@@ -38,6 +38,7 @@ def _render_owned_file_result(
     """Retain explicit consuming ownership through the complete pipeline."""
     shared = _render_markdown(content, logical_path, host, inventory, root, published)
     result = FileRendering(shared)
+    plugin = next((p for p in inventory.plugins if p.root == root), None)
     if host == "codex":
         relative = (
             logical_path if root == "." else logical_path[len(root) + 1:]
@@ -45,10 +46,12 @@ def _render_owned_file_result(
         parts = relative.split("/") if relative is not None else []
         if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
             namespace = (inventory.directory / root).name
-            result = render_codex_skill(shared, relative, namespace)
+            result = render_codex_skill(
+                shared, relative, namespace,
+                bin_commands=plugin.bin_commands if plugin is not None else (),
+            )
         result.findings.extend(scan_codex(result.content, inventory))
     elif host == "pi":
-        plugin = next((p for p in inventory.plugins if p.root == root), None)
         if plugin is not None:
             relative = logical_path if root == "." else logical_path[len(root) + 1:]
             parent, _, basename = relative.rpartition("/")
@@ -61,7 +64,10 @@ def _render_owned_file_result(
         ) if root is not None else None
         parts = relative.split("/") if relative is not None else []
         if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
-            result = render_agy_skill(shared, relative)
+            result = render_agy_skill(
+                shared, relative,
+                bin_commands=plugin.bin_commands if plugin is not None else (),
+            )
         result.findings.extend(scan_agy(result.content, inventory))
     return result
 

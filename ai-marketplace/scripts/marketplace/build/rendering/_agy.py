@@ -7,6 +7,7 @@ from typing import Any
 from marketplace import dump_yaml, parse_yaml
 from marketplace.source import SourcePlugin
 
+from ._bin_paths import prepend_bin_guidance
 from ._constructs import AgyConstruct, AgyConstructFinding
 from ._result import FileRendering
 
@@ -59,7 +60,10 @@ def _key_source(lines: list[str], key: str) -> tuple[int, str]:
     return 1, key
 
 
-def render_agy_skill(content: str, path_in_plugin: str) -> FileRendering:
+def render_agy_skill(
+    content: str, path_in_plugin: str,
+    *, bin_commands: tuple[str, ...] = (),
+) -> FileRendering:
     if not content.startswith("---\n"):
         return _report_only(content, "no frontmatter: Antigravity will not load this skill")
     close = content.find("\n---\n", 3)
@@ -114,5 +118,8 @@ def render_agy_skill(content: str, path_in_plugin: str) -> FileRendering:
             continue
         line, text = _key_source(lines, str(key))
         result.findings.append(_finding(line, text))
-    result.content = "---\n" + dump_yaml(kept, inline=4, indent=2) + "---\n" + body
+    result.content = (
+        "---\n" + dump_yaml(kept, inline=4, indent=2) + "---\n"
+        + prepend_bin_guidance(body, bin_commands)
+    )
     return result

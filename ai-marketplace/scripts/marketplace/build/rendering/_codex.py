@@ -7,6 +7,7 @@ from typing import Any
 from marketplace import dump_yaml, parse_yaml
 from marketplace.source import MarketplaceIdentity, SourceInventory, SourcePlugin
 
+from ._bin_paths import prepend_bin_guidance
 from ._constructs import CodexConstruct, CodexConstructFinding
 from ._result import FileRendering
 
@@ -72,6 +73,7 @@ def _key_source(lines: list[str], key: str) -> tuple[int, str]:
 
 def render_codex_skill(
     content: str, path_in_plugin: str, namespace: str,
+    *, bin_commands: tuple[str, ...] = (),
 ) -> FileRendering:
     if not content.startswith("---\n"):
         return _report_only(content, "no frontmatter: Codex will not load this skill")
@@ -129,5 +131,5 @@ def render_codex_skill(
         else:
             line, text = _key_source(lines, str(key))
             result.findings.append(_finding(line, text))
-    result.content = "---\n" + dump_yaml(kept) + "---\n" + body
+    result.content = "---\n" + dump_yaml(kept) + "---\n" + prepend_bin_guidance(body, bin_commands)
     return result

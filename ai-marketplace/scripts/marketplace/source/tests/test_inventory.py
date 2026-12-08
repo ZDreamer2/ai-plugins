@@ -80,6 +80,25 @@ class InventoryTests(unittest.TestCase):
             "extensions/a/index.ts", "extensions/z/index.ts",
         ))
 
+    def test_bin_command_discovery_follows_file_symlinks_and_skips_non_executables(self) -> None:
+        self.write("plugin/ai-plugin.yml")
+        target = self.write("@common/bin/bico-shared", "#!/bin/sh\n")
+        target.chmod(0o755)
+        direct = self.write("plugin/bin/forge-run", "#!/bin/sh\n")
+        direct.chmod(0o755)
+        hidden = self.write("plugin/bin/.hidden-tool", "#!/bin/sh\n")
+        hidden.chmod(0o755)
+        self.write("plugin/bin/README.md", "docs").chmod(0o644)
+        (self.root / "plugin/bin/nested").mkdir()
+        nested = self.write("plugin/bin/nested/sub-tool", "#!/bin/sh\n")
+        nested.chmod(0o755)
+        (self.root / "plugin/bin/bico-shared").symlink_to(target)
+        (self.root / "plugin/bin/broken-link").symlink_to(self.root / "missing")
+        plugin = discover_source(self.root).plugins[0]
+        self.assertEqual(plugin.bin_commands, ("bico-shared", "forge-run"))
+        excluded = discover_source(self.root, ("@common/bin",)).plugins[0]
+        self.assertEqual(excluded.bin_commands, ("forge-run",))
+
     def test_logical_shared_and_nearest_manifest_ownership(self) -> None:
         self.write("dev/plugin/ai-plugin.yml")
         self.write("dev/plugin/nested/ai-plugin.yml")

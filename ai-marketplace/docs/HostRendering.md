@@ -58,6 +58,8 @@ Claude and Codex load installed caches; project-local Pi loads generated package
 
 The agent reads linked context explicitly when needed and resolves script paths from the containing document to quoted absolute paths, retaining the task's working directory. This supports reuse of sufficient, current context on repeated skill use without depending on source-checkout paths or another plugin's installation.
 
+When a plugin ships executables under `bin/`, Claude Code exposes that directory on `PATH` natively, while Codex and Antigravity (AGY) do not. For Codex and Antigravity, the builder automatically prepends a short command-path instruction to each rendered `SKILL.md` naming the plugin's bundled CLI command prefixes (`<prefix>-*` for hyphenated executables, literal names otherwise) so the agent resolves `../../bin/<command>` relative to `SKILL.md` instead of searching `PATH`. Plugins without `bin/` executables and non-skill Markdown files are unchanged.
+
 ## Agent placeholders
 
 Tools and skill invocations have different host names. These markers own the whole operation or invocation, not just its prefix. The extra `$` keeps the examples literal in this rendered reference:

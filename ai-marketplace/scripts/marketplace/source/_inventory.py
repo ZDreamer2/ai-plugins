@@ -18,6 +18,7 @@ class SourcePlugin:
     manifest: dict[str, Any]
     skills: tuple[str, ...]
     extensions: tuple[str, ...]
+    bin_commands: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -104,12 +105,24 @@ def discover_source(
             if not path.parent.name.startswith(".") and path.is_file()
             and not excluded_entry(path)
         ))
+        bin_dir = plugin_dir / "bin"
+        bin_commands = tuple(sorted(
+            path.name
+            for path in (
+                bin_dir.iterdir()
+                if bin_dir.is_dir() and not excluded_entry(bin_dir)
+                else ()
+            )
+            if not path.name.startswith(".") and path.is_file()
+            and os.access(path, os.X_OK) and not excluded_entry(path)
+        ))
         plugins.append(SourcePlugin(
             root=plugin_dir.relative_to(directory).as_posix(),
             directory=plugin_dir,
             manifest=read_manifest(manifest),
             skills=skills,
             extensions=extensions,
+            bin_commands=bin_commands,
         ))
     return SourceInventory(directory, tuple(plugins))
 
