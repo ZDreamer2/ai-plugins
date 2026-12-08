@@ -76,7 +76,7 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(template["resource_group"], "zd-plugins-publication")
         self.assertEqual(template["needs"], [{"job": "build-distributions", "artifacts": True}])
         self.assertEqual(self.config["variables"]["GIT_DEPTH"], "0")
-        for host in ("claude", "codex", "pi"):
+        for host in ("claude", "codex", "pi", "agy"):
             job = self.config["publish-" + host]
             self.assertEqual(job["extends"], ".publish-template")
             variables = job["variables"]
@@ -100,6 +100,11 @@ class PublicationTests(unittest.TestCase):
                 paths = self.git("--git-dir", str(target), "ls-tree", "-r", "master").stdout
                 self.assertIn("100755 blob", paths)
                 self.assertIn("ai-doc/scripts/find-doc.py", paths)
+                if host == "agy":
+                    for plugin in ("ai-doc", "ai-marketplace"):
+                        self.assertIn(f"\t{plugin}/plugin.json\n", paths)
+                    readme = self.git("--git-dir", str(target), "show", "master:README.md").stdout
+                    self.assertIn("git@g.bt.su:bico/generated/zd-plugins-agy.git", readme)
                 self.assertNotIn("\t.gitlab", paths)
                 self.assertNotIn("\t.github", paths)
                 message = self.git("--git-dir", str(target), "log", "-1", "--format=%s", "master").stdout

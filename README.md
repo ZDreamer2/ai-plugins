@@ -1,6 +1,6 @@
 # AI Plugins
 
-Create and maintain documentation for AI agents, or build plugins for Claude Code, Codex and Pi.
+Create and maintain documentation for AI agents, or build plugins for Claude Code, Codex, Pi and Antigravity.
 
 ## Plugins
 
@@ -27,7 +27,7 @@ See the [AiDoc usage guide](ai-doc/HowToUse.md) for the document model, availabl
 
 ### ai-marketplace
 
-Create and manage an AI plugin marketplace from shared sources, then convert its plugins into distributions for different AI clients. The current build targets Claude Code, Codex and Pi.
+Create and manage an AI plugin marketplace from shared sources, then convert its plugins into distributions for different AI clients.
 
 This plugin is under construction. The conversion tooling and authoring model are present, while the guided marketplace-management workflow is still incomplete.
 
@@ -42,11 +42,12 @@ Choose your host's distribution. Each installation page includes the commands fo
 | Claude Code | [Claude Code distribution](https://github.com/ZDreamer2/ai-plugins-claude#install) |
 | Codex | [Codex distribution](https://github.com/ZDreamer2/ai-plugins-codex#install) |
 | Pi | [Pi distribution](https://github.com/ZDreamer2/ai-plugins-pi#install) |
+| Antigravity | [Antigravity distribution](https://g.bt.su/bico/generated/zd-plugins-agy#install) (BiCo GitLab access required; experimental) |
 
 Install either plugin or both. Review their instructions and bundled scripts before use because the workflows can edit files and execute commands.
 
 ## Development and feedback
 
-This is the source repository. The three host repositories are generated distributions; propose changes and report issues here.
+This is the source repository. The host repositories are generated distributions; propose changes and report issues here.
 
 See the [maintainer guide](@common/docs/Maintaining.md) for local development and publishing.

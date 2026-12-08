@@ -12,7 +12,7 @@ Run from this repository root. Requires Python 3.10+ and Git. PyYAML 6.0.2 is bu
 out=$(mktemp -d /tmp/zd-plugins-build.XXXXXX)
 python3 -B -S ai-marketplace/scripts/build.py --dir . --output-dir "$out"
 python3 -B -S ai-marketplace/scripts/validate_pi.py --dir . --tree "$out/pi" --output-dir "$out"
-# Inspect $out/{claude,codex,pi} and $out/{codex,pi}-report.md before cleanup.
+# Inspect $out/{claude,codex,pi,agy} and $out/{codex,pi,agy}-report.md before cleanup.
 rm -rf -- "$out"
 ```
 
@@ -24,7 +24,7 @@ The checked-in identity gives Claude and Codex catalogs `zd-plugins` with ZDream
 
 The root [README](../../README.md) owns the public overview and usage examples. GitLab synchronizes it to the GitHub source repository unchanged.
 
-For distribution landing pages, the builder reads `.marketplace/readme.json` from the source root. It requires nonempty `marketplace` and `source_url` strings and an `installation` object containing nonempty Markdown strings for `claude`, `codex` and `pi`. The [shared template](../../ai-marketplace/scripts/marketplace/build/templates/README.md) supplies the common structure; configuration supplies instance-specific installation and update instructions. These landing pages link back to the source overview instead of duplicating plugin documentation.
+For distribution landing pages, the builder reads `.marketplace/readme.json` from the source root. It requires nonempty `marketplace` and `source_url` strings and an `installation` object containing nonempty Markdown strings for `claude`, `codex`, `pi` and `agy`. The [shared template](../../ai-marketplace/scripts/marketplace/build/templates/README.md) supplies the common structure; configuration supplies instance-specific installation and update instructions. These landing pages link back to the source overview instead of duplicating plugin documentation.
 
 The builder validates configuration before replacing output, including in dry runs. `.marketplace/` is source-only and excluded from all distributions. Without the configuration file, other marketplaces retain the existing root README copy behavior. Edit these sources rather than published repositories; publication replaces generated files.
 
@@ -47,25 +47,26 @@ python3 -B -S -m unittest discover -s .gitlab/tests -v
 
 ## GitLab publication
 
-The default-branch pipeline builds and validates the three distributions, then publishes each tree to its private GitLab repository:
+The default-branch pipeline builds four distributions, validates the Pi packages, and publishes each tree to its private GitLab repository:
 
 - Claude: `git@g.bt.su:bico/generated/zd-plugins-claude.git`
 - Codex: `git@g.bt.su:bico/generated/zd-plugins-codex.git`
 - Pi: `git@g.bt.su:bico/generated/zd-plugins-pi.git`
+- Antigravity: `git@g.bt.su:bico/generated/zd-plugins-agy.git`
 
 Protected `master` jobs use runner 6 with tag `bc-plugins-publication`, shared with the trusted private bc-plugins marketplace. The projects share its execution account, not destination repositories or credentials. The pipeline requires Python 3.10+, Git, Bash, rsync and timezone data; no PHP, Docker or pip setup is needed.
 
-Source project 48 holds masked, protected `CLAUDE_BUILD_REPO_TOKEN`, `CODEX_BUILD_REPO_TOKEN` and `PI_BUILD_REPO_TOKEN` variables. Each is a destination-project token with only `write_repository` scope and Maintainer access for protected-branch pushes. Tokens expire on 2027-10-23; renew them in their destination projects and replace the matching protected source variable before expiry. No token belongs in source or runner configuration.
+Source project 48 holds masked, protected `CLAUDE_BUILD_REPO_TOKEN`, `CODEX_BUILD_REPO_TOKEN`, `PI_BUILD_REPO_TOKEN` and `AGY_BUILD_REPO_TOKEN` variables. Each is a destination-project token with only `write_repository` scope and Maintainer access for protected-branch pushes. The Claude, Codex and Pi tokens expire on 2027-10-23; check the Antigravity token's independent expiry in its destination project. Renew tokens in their destination projects and replace the matching protected source variable before expiry. No token belongs in source or runner configuration.
 
 The one-day pipeline artifact contains host trees, construct reports and source/builder revision files. Publication is serialized by `zd-plugins-publication`, rejects mismatched provenance or obsolete source heads, independently validates Pi, replaces destination contents while preserving executable modes, and makes no commit for unchanged trees. Destination commits record source and Python-builder revisions. Distribution repositories do not inherit source CI configuration.
 
-`.gitlab/tests` exercises the actual build/publish scripts using disposable local bare remotes, without network credentials. Verify live publication against the exact source pipeline SHA and compare its artifacts with all three destination trees; a successful local test is not evidence of deployment.
+`.gitlab/tests` exercises the actual build/publish scripts using disposable local bare remotes, without network credentials. Verify live publication against the exact source pipeline SHA and compare its artifacts with all four GitLab destination trees; a successful local test is not evidence of deployment.
 
 ## GitHub delivery
 
 GitLab remains the source of truth. After successful private publication, `sync-github-source` pushes only `master` to public `https://github.com/ZDreamer2/ai-plugins`, without force or unrelated branches/tags. A protected, masked source-project variable `GITHUB_SOURCE_DEPLOY_KEY_B64` contains the base64-encoded private half of that repository's write-enabled SSH deploy key. Source synchronization rejects obsolete pipeline revisions.
 
-GitHub's `.github/workflows/publish.yml` builds all three trees from the synchronized commit on Ubuntu, independently validates Pi and publishes sequentially to:
+GitHub's `.github/workflows/publish.yml` builds all four trees from the synchronized commit on Ubuntu and independently validates Pi. Antigravity is published only on BiCo GitLab. GitHub publishes sequentially to:
 
 - Claude: `https://github.com/ZDreamer2/ai-plugins-claude`
 - Codex: `https://github.com/ZDreamer2/ai-plugins-codex`

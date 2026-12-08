@@ -69,3 +69,10 @@ publish-pi:
     AGENT_TREE: pi
     TARGET_REMOTE: "https://oauth2:${PI_BUILD_REPO_TOKEN}@g.bt.su/bico/generated/zd-plugins-pi.git"
     PUBLICATION_TOKEN: "$PI_BUILD_REPO_TOKEN"
+
+publish-agy:
+  extends: .publish-template
+  variables:
+    AGENT_TREE: agy
+    TARGET_REMOTE: "https://oauth2:${AGY_BUILD_REPO_TOKEN}@g.bt.su/bico/generated/zd-plugins-agy.git"
+    PUBLICATION_TOKEN: "$AGY_BUILD_REPO_TOKEN"
