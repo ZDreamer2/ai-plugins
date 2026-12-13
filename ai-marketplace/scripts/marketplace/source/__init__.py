@@ -26,6 +26,7 @@ from ._inventory import (
     SourcePlugin,
     codex_skill_names,
     discover_source,
+    is_authoring_path,
     pi_skill_for_invocation,
     pi_skill_name,
     pi_source_skill_names,
@@ -38,7 +39,7 @@ from ._marketplace_identity import MarketplaceIdentity, read_marketplace_identit
 
 __all__ = [
     "SourceInventory", "SourcePlugin", "read_manifest", "discover_source",
-    "plugin_name", "plugin_root_of", "source_skill_name", "pi_skill_name",
+    "is_authoring_path", "plugin_name", "plugin_root_of", "source_skill_name", "pi_skill_name",
     "pi_skill_for_invocation", "codex_skill_names", "pi_source_skill_names",
     "resolve_identity", "MarketplaceIdentity", "read_marketplace_identity",
 ]

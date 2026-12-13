@@ -35,13 +35,32 @@ _VCS_DIRS = {
 }
 
 
+def _is_authoring_directory(name: str) -> bool:
+    return name == ".meta" or name.endswith(".eval")
+
+
+def is_authoring_path(source: Path, path: Path, resolved: Path) -> bool:
+    """Exclude authoring files by both logical path and resolved origin."""
+    def excluded(candidate: Path) -> bool:
+        if not candidate.is_relative_to(source):
+            return False
+        parts = candidate.relative_to(source).parts
+        if any(_is_authoring_directory(part) for part in parts[:-1]):
+            return True
+        if _is_authoring_directory(candidate.name):
+            return candidate.is_dir()
+        return candidate.name.endswith(".meta.md") and not candidate.is_dir()
+
+    return excluded(path) or (path != resolved and excluded(resolved))
+
+
 def discover_source(
     source_dir: str | Path, excluded_dirs: Iterable[str | Path] = (),
 ) -> SourceInventory:
     """Discover manifests with exclusions resolved relative to source_dir.
 
-    Callers choose output exclusions. Hidden/VCS directories and directory
-    symlinks are skipped, but a source-root manifest is permitted.
+    Callers choose output exclusions. Discovery skips hidden, VCS and authoring
+    directories and directory symlinks, but permits a source-root manifest.
     Exclusions also omit skill and extension entry points under those paths.
     """
     directory = Path(source_dir).resolve(strict=True)
@@ -63,8 +82,9 @@ def discover_source(
 
     def excluded_entry(path: Path, targets: set[Path] = entry_exclusions) -> bool:
         origin = path.resolve()
-        return any(origin == excluded or excluded in origin.parents
-                   for excluded in targets)
+        return is_authoring_path(directory, path, origin) or any(
+            origin == excluded or excluded in origin.parents for excluded in targets
+        )
 
     manifests: list[Path] = []
 
@@ -81,6 +101,7 @@ def discover_source(
         dirs[:] = [
             name for name in dirs
             if not name.startswith(".") and name not in _VCS_DIRS
+            and not _is_authoring_directory(name)
             and not (current_path / name).is_symlink()
             and (current_path / name) not in exclusions
         ]

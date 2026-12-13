@@ -4,7 +4,7 @@ import posixpath
 from pathlib import Path
 import sys
 
-from marketplace.source import SourceInventory
+from marketplace.source import SourceInventory, is_authoring_path
 
 from ._editing_context import source_frontmatter
 from ._links import rebase_links
@@ -52,7 +52,10 @@ class Loader(BaseLoader):
             return self.body, str(path), None
         if template in self.sources:
             return self.sources[template], str(path), None
-        if not path.resolve().is_relative_to(self.inventory.directory.resolve()) or not path.is_file():
+        resolved = path.resolve()
+        if is_authoring_path(self.inventory.directory, path, resolved):
+            raise ValueError(f"{self.output}: cannot include authoring material {template!r}")
+        if not resolved.is_relative_to(self.inventory.directory.resolve()) or not path.is_file():
             raise TemplateNotFound(template)
         text = path.read_bytes().decode('utf-8', 'surrogateescape')
         header, text, templated = source_frontmatter(text, template)

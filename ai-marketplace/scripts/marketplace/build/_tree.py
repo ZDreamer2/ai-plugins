@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import shutil
 
-from marketplace.source import SourceInventory, plugin_root_of
+from marketplace.source import SourceInventory, is_authoring_path, plugin_root_of
 
 from ._reports import AgyConstructReport, CodexConstructReport, PiConstructReport
 from .rendering import render_file_result
@@ -56,6 +56,8 @@ def source_entries(
                 continue
             directory = path.is_dir()
             if directory and path.name in _VCS_DIRS:
+                continue
+            if is_authoring_path(source, path, resolved):
                 continue
             if path.name != "ai-plugin.yml":
                 entries.append(SourceEntry(path, relative, directory))

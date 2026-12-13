@@ -137,6 +137,55 @@ class BuildTests(unittest.TestCase):
                 self.assertTrue((plugin / "docs/visible.md").is_file())
                 self.assertFalse((plugin / "docs/.git").exists())
 
+    def test_authoring_material_is_source_only(self) -> None:
+        self.plugin()
+        self.write("@common/docs/search.md", "Reader guide.")
+        self.write("@common/docs/search.meta.md", "${AGENT_SKILL(unpublished)}")
+        self.write("main/docs/meta.md", "Ordinary guide.")
+        (self.source / "main/alias.md").symlink_to("../@common/docs/search.meta.md")
+        self.write("@common/docs/.meta/search.eval/Eval.md", "Answer key.")
+        self.write("@common/docs/.meta/notes.md", "${AGENT_SKILL(unpublished)}")
+        (self.source / "main/notes.md").symlink_to("../@common/docs/.meta/notes.md")
+        self.write("main/docs/assets.meta/icon.png", b"asset")
+        self.write("@common/docs/search.eval/Eval.md", "${AGENT_SKILL(unpublished)}")
+        self.write("@common/docs/search.eval/Fixtures/ai-plugin.yml", "invalid: [")
+        self.write("main/skills/demo.eval/SKILL.md", skill("demo"))
+        self.write("main/docs/data.eval", "Ordinary file.")
+        self.write("main/docs/demo.eval.md", "Ordinary guide.")
+        (self.source / "main/@common").symlink_to("../@common")
+        (self.source / "main/alias").symlink_to("../@common/docs/search.eval")
+        before = snapshot(self.source)
+        output = self.base / "output"
+        build(self.source, output, dry_run=True, now=NOW)
+        build(self.source, output, now=NOW)
+        for host in HOSTS:
+            plugin = output / host / "main"
+            with self.subTest(host=host):
+                self.assertFalse((plugin / "@common/docs/.meta").exists())
+                self.assertFalse((plugin / "notes.md").exists())
+                self.assertTrue((plugin / "docs/assets.meta/icon.png").is_file())
+                self.assertFalse((plugin / "@common/docs/search.eval").exists())
+                self.assertFalse((plugin / "alias").exists())
+                self.assertFalse((plugin / "alias.md").exists())
+                self.assertFalse((plugin / "@common/docs/search.meta.md").exists())
+                self.assertTrue((plugin / "docs/meta.md").is_file())
+                self.assertFalse((plugin / "skills/demo.eval").exists())
+                self.assertTrue((plugin / "@common/docs/search.md").is_file())
+                self.assertTrue((plugin / "docs/data.eval").is_file())
+                self.assertTrue((plugin / "docs/demo.eval.md").is_file())
+        self.assertEqual(validate_pi_distribution(self.source, output / "pi", output), 1)
+        self.assertEqual(snapshot(self.source), before)
+
+    def test_authoring_material_cannot_be_included_in_published_markdown(self) -> None:
+        self.plugin()
+        for target in (".meta/notes.md", "search.eval/Eval.md", "search.meta.md"):
+            self.write("main/docs/" + target, "Editing only.")
+            self.write("main/docs/search.md", "{% include '" + target + "' %}")
+            with self.subTest(target=target), self.assertRaisesRegex(
+                ValueError, "cannot include authoring material"
+            ):
+                build(self.source, dry_run=True, now=NOW)
+
     def test_root_ci_is_source_only_but_plugin_resources_are_retained(self) -> None:
         self.plugin()
         self.write(".gitlab-ci.yml", "source configuration\n")

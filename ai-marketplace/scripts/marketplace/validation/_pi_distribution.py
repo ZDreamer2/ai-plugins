@@ -8,7 +8,7 @@ import stat
 from typing import Any
 
 from marketplace.source import (
-    MarketplaceIdentity, SourcePlugin, discover_source, plugin_name,
+    MarketplaceIdentity, SourcePlugin, discover_source, is_authoring_path, plugin_name,
     read_marketplace_identity,
 )
 
@@ -189,6 +189,8 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
                 if path.name == 'ai-plugin.yml' and not path.is_dir():
                     continue
                 canonical = path.resolve()
+                if is_authoring_path(source, path, canonical):
+                    continue
                 if exclude_output and _within(canonical, output):
                     continue
                 mode = path.stat().st_mode
