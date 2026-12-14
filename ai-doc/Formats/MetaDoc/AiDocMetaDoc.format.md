@@ -58,7 +58,7 @@ Specification for creating and editing [AiDocName](path/to/AiDoc.md). Defines pu
 
 Describe the target's purpose and responsibilities, with the target as the subject: "Preserves the rationale future maintainers need," rather than "Preserve the rationale," which instructs the editor. Goals explain what makes the document useful; important constraints include the reasons they matter.
 
-The test is whether this context helps an editor recognize what a plausible rewrite could lose that matters. Current wording, steps or file layout are not enduring goals merely because they already exist.
+The test is whether this context helps an editor recognize what a plausible rewrite could lose that matters. Details that would go stale as the target evolves without its purpose changing belong to the target or its sources, not here.
 
 ### "AiDocFormat" section
 
