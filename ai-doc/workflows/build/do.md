@@ -24,7 +24,7 @@ Treat the first draft as provisional. Reconsider its overall usefulness to the i
 ### Step 1: Gather context
 
 Reuse sufficient, current context throughout; read what is missing:
-- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Use its definitions and meta-document naming convention
+- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Use its definitions and `.ai-doc-meta/` companion meta convention
 - [AiDoc writing principles](../../Theory/AiDocBaseFormat.md) - Apply its directive language, formatting, and conciseness rules
 
 Substeps MUST be executed sequentially due to path dependencies.
@@ -33,7 +33,7 @@ Gather missing context in this specific order, from general to specific:
 
 #### 1.1: Determine editing context
 
-Read the target if it exists, its companion AiDocMetaDoc if present, and any `edit-only-context` reference.
+Read the target if it exists, its companion AiDocMetaDoc in `.ai-doc-meta/` if present, and any `edit-only-context` reference.
 
 Identify the AiDocFormatDoc from that context or the user's request. If none is available, ask for it before proceeding.
 

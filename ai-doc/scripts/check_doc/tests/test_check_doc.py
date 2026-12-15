@@ -68,7 +68,7 @@ class CheckDocTests(unittest.TestCase):
 			[f"{path}:1: missing local file: gone.md"])
 
 	def test_pair_finding_uses_expected_companion_filename(self):
-		path = self.write("docs/doc.meta.md", "[x](wrong.md)")
+		path = self.write("docs/.ai-doc-meta/doc.meta.md", "[x](../wrong.md)")
 		self.write("docs/wrong.md")
 		cwd = self.root / "elsewhere"
 		cwd.mkdir()
@@ -174,63 +174,90 @@ class CheckDocTests(unittest.TestCase):
 	def test_plugin_target_link_satisfies_meta_pairing(self):
 		script = self.root / "plugin/scripts/check_doc/__main__.py"
 		shutil.copytree(UNIT, script.parent, ignore=shutil.ignore_patterns("__pycache__"))
-		self.write("plugin/doc.meta.md", "[target](AI_DOC_PLUGIN/doc.md#future)")
-		self.check(self.run_cli("plugin/doc.meta.md", script=script), 0, [])
+		self.write("plugin/.ai-doc-meta/doc.meta.md", "[target](AI_DOC_PLUGIN/doc.md#future)")
+		self.check(self.run_cli("plugin/.ai-doc-meta/doc.meta.md", script=script), 0, [])
 
 	def test_meta_first_missing_target_is_silent(self):
-		self.write("doc.meta.md", "[planned](doc.md#future)\n")
-		self.check(self.run_cli("doc.meta.md"), 0, [])
+		self.write(".ai-doc-meta/doc.meta.md", "[planned](../doc.md#future)\n")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 0, [])
 
 	def test_meta_suppresses_only_expected_target(self):
-		self.write("doc.meta.md", "[planned](doc.md)\n[other](other.md)\n")
-		self.check(self.run_cli("doc.meta.md"), 1,
-			["doc.meta.md:2: missing local file: other.md"])
+		self.write(".ai-doc-meta/doc.meta.md", "[planned](../doc.md)\n[other](../other.md)\n")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 1,
+			[".ai-doc-meta/doc.meta.md:2: missing local file: ../other.md"])
 
 	def test_incorrect_reference_is_a_pair_finding_with_or_without_target(self):
 		self.write("wrong.md")
-		self.write("doc.meta.md", "[target](wrong.md)\n")
+		self.write(".ai-doc-meta/doc.meta.md", "[target](../wrong.md)\n")
 		for exists in (False, True):
 			with self.subTest(target_exists=exists):
 				if exists:
 					self.write("doc.md")
-				self.check(self.run_cli("doc.meta.md"), 1,
-					["doc.meta.md:1: missing target reference: doc.md"])
+				self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 1,
+					[".ai-doc-meta/doc.meta.md:1: missing target reference: doc.md"])
 
 	def test_missing_wrong_reference_yields_link_and_pair_findings(self):
-		self.write("doc.meta.md", "[target](wrong.md)\n")
-		self.check(self.run_cli("doc.meta.md"), 1, [
-			"doc.meta.md:1: missing local file: wrong.md",
-			"doc.meta.md:1: missing target reference: doc.md",
+		self.write(".ai-doc-meta/doc.meta.md", "[target](../wrong.md)\n")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 1, [
+			".ai-doc-meta/doc.meta.md:1: missing local file: ../wrong.md",
+			".ai-doc-meta/doc.meta.md:1: missing target reference: doc.md",
+		])
+
+	def test_unrebased_same_dir_link_in_meta_fails_pairing_and_existence(self):
+		self.write("doc.md")
+		self.write(".ai-doc-meta/doc.meta.md", "[target](doc.md)\n")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 1, [
+			".ai-doc-meta/doc.meta.md:1: missing local file: doc.md",
+			".ai-doc-meta/doc.meta.md:1: missing target reference: doc.md",
 		])
 
 	def test_unsupplied_meta_receives_only_pair_check(self):
 		self.write("doc.md")
-		self.write("doc.meta.md", "[target](doc.md) [other](gone.md)\n```\n")
+		self.write(".ai-doc-meta/doc.meta.md", "[target](../doc.md) [other](../gone.md)\n```\n")
 		self.check(self.run_cli("doc.md"), 0, [])
-		self.write("doc.meta.md", "[wrong](gone.md)\n")
+		self.write(".ai-doc-meta/doc.meta.md", "[wrong](../gone.md)\n")
 		self.check(self.run_cli("doc.md"), 1,
-			["doc.meta.md:1: missing target reference: doc.md"])
+			[".ai-doc-meta/doc.meta.md:1: missing target reference: doc.md"])
 
 	def test_unsupplied_target_links_are_not_checked(self):
 		self.write("doc.md", "[x](gone.md)\n```\n")
-		self.write("doc.meta.md", "[target](doc.md)")
-		self.check(self.run_cli("doc.meta.md"), 0, [])
+		self.write(".ai-doc-meta/doc.meta.md", "[target](../doc.md)")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 0, [])
 
 	def test_format_meta_naming_and_duplicate_pair_suppression(self):
 		self.write("doc.format.md")
-		self.write("doc.format.meta.md", "[wrong](doc.md)")
+		self.write(".ai-doc-meta/doc.format.meta.md", "[wrong](../doc.md)")
 		self.write("doc.md")
-		for docs in (("doc.format.md", "doc.format.meta.md"),
-				("doc.format.meta.md", "doc.format.md")):
+		for docs in (("doc.format.md", ".ai-doc-meta/doc.format.meta.md"),
+				(".ai-doc-meta/doc.format.meta.md", "doc.format.md")):
 			self.check(self.run_cli(*docs), 1,
-				["doc.format.meta.md:1: missing target reference: doc.format.md"])
-		self.write("doc.format.meta.md", "[target](./doc.format.md?raw=1#section)")
-		self.check(self.run_cli("doc.format.md", "doc.format.meta.md"), 0, [])
+				[".ai-doc-meta/doc.format.meta.md:1: missing target reference: doc.format.md"])
+		self.write(".ai-doc-meta/doc.format.meta.md", "[target](../doc.format.md?raw=1#section)")
+		self.check(self.run_cli("doc.format.md", ".ai-doc-meta/doc.format.meta.md"), 0, [])
 
 	def test_code_examples_do_not_satisfy_pair_reference(self):
-		self.write("doc.meta.md", "`[target](doc.md)`\n~~~\n[target](doc.md)\n~~~")
-		self.check(self.run_cli("doc.meta.md"), 1,
-			["doc.meta.md:1: missing target reference: doc.md"])
+		self.write(".ai-doc-meta/doc.meta.md", "`[target](../doc.md)`\n~~~\n[target](../doc.md)\n~~~")
+		self.check(self.run_cli(".ai-doc-meta/doc.meta.md"), 1,
+			[".ai-doc-meta/doc.meta.md:1: missing target reference: doc.md"])
+
+	def test_sibling_meta_is_not_recognized_as_companion(self):
+		self.write("doc.md")
+		self.write("other.md")
+		self.write("doc.meta.md", "[wrong](other.md)\n")
+		self.check(self.run_cli("doc.md"), 0, [])
+		self.check(self.run_cli("doc.meta.md"), 0, [])
+		self.write("planned.meta.md", "[planned](planned.md)\n")
+		self.check(self.run_cli("planned.meta.md"), 1,
+			["planned.meta.md:1: missing local file: planned.md"])
+
+	def test_nested_meta_inside_authoring_directory(self):
+		self.write("docs/.ai-doc-meta/search.eval/Eval.md")
+		meta = "docs/.ai-doc-meta/search.eval/.ai-doc-meta/Eval.meta.md"
+		self.write(meta, "[eval](../Eval.md)\n")
+		self.check(self.run_cli("docs/.ai-doc-meta/search.eval/Eval.md", meta), 0, [])
+		self.write(meta, "[wrong](../other.md)\n")
+		self.check(self.run_cli("docs/.ai-doc-meta/search.eval/Eval.md"), 1,
+			[f"{meta}:1: missing target reference: Eval.md"])
 
 	def test_invalid_invocation_and_help(self):
 		for args in ((), ("--unknown",), ("--forbid-bold", "a.md")):
@@ -281,10 +308,11 @@ class CheckDocTests(unittest.TestCase):
 
 	def test_unreadable_companion_is_an_operational_error(self):
 		self.write("doc.md")
-		(self.root / "doc.meta.md").write_bytes(b"\xff")
+		(self.root / ".ai-doc-meta").mkdir()
+		(self.root / ".ai-doc-meta/doc.meta.md").write_bytes(b"\xff")
 		result = self.run_cli("doc.md")
 		self.check(result, 2, [])
-		self.assertIn("doc.meta.md", result.stderr)
+		self.assertIn(".ai-doc-meta/doc.meta.md", result.stderr)
 
 
 if __name__ == "__main__":

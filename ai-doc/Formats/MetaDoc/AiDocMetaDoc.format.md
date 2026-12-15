@@ -18,7 +18,7 @@ Useful context includes audience assumptions, relationships to other documents a
 ```markdown
 # [AiDocName].meta.md
 
-Specification for creating and editing [AiDocName](path/to/AiDoc.md). Defines purpose, usage patterns, and constraints.
+Specification for creating and editing [AiDocName](../[AiDocName].md). Defines purpose, usage patterns, and constraints.
 
 ## [AiDocName].md goals and principles
 
@@ -81,16 +81,16 @@ Link to the applicable format specifications. These are required reading during 
 
 Use Markdown links in the specification statement, AiDocFormat section, and required or optional reading lists. Templates use `Subject or role` and `path/to/document.md` as placeholders for the label and destination.
 
-Follow [reference path rules](../../Theory/References/ReferencePathManagement.md) for destination prefixes. Use the same syntax in all reading sections; their headings establish the obligation. Meta documents MUST NOT use `@` for auto-loading.
+Follow [reference path rules](../../Theory/References/ReferencePathManagement.md) for destination prefixes; document-relative links resolve from the meta's `.ai-doc-meta/` directory. Use the same syntax in all reading sections; their headings establish the obligation. Meta documents MUST NOT use `@` for auto-loading.
 
 ## AiDocMetaDoc example
 
-Example meta document in `src/Core/Domain/Repository/Docs/Build/`:
+Example meta document in `src/Core/Domain/Repository/Docs/Build/.ai-doc-meta/`:
 
 ```markdown
-# Build.meta.md
+# BuildRepository.meta.md
 
-Specification for creating and editing [BuildRepository.md](BuildRepository.md). Defines purpose, usage patterns, and constraints.
+Specification for creating and editing [BuildRepository.md](../BuildRepository.md). Defines purpose, usage patterns, and constraints.
 
 ## BuildRepository.md goals and principles
 
@@ -105,7 +105,7 @@ Specification for creating and editing [BuildRepository.md](BuildRepository.md).
 ## MUST read before editing BuildRepository.md
 
 - [StartSimple methodology](AI_DOC_PLUGIN/Theory/StartSimple.md) - Explains the focus on established repository-building needs
-- [Entity documentation](../../../Entity/Docs/Entity.md) - Owns the entity model this guide assumes; that boundary keeps repository guidance focused on persistence
+- [Entity documentation](../../../../Entity/Docs/Entity.md) - Owns the entity model this guide assumes; that boundary keeps repository guidance focused on persistence
 
 ## MAY read for additional context before editing BuildRepository.md
 

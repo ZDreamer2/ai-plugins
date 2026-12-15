@@ -59,7 +59,7 @@ Ask when an unresolved choice materially affects the target's purpose, scope or 
 
 ### Step 3: Write the meta
 
-Create or revise the meta as a complement to the target, giving its author the context needed to make good editing decisions. Follow the format's structure and [reference rules](../../Formats/MetaDoc/AiDocMetaDoc.format.md#path-references-in-meta-docs). Keep required reading limited to context needed for every authoring session; make conditional references optional.
+Create or revise the meta as a complement to the target, giving its author the context needed to make good editing decisions. Place companion metas in the target's `.ai-doc-meta/` directory, and follow the format's structure and [reference rules](../../Formats/MetaDoc/AiDocMetaDoc.format.md#path-references-in-meta-docs). Keep required reading limited to context needed for every authoring session; make conditional references optional.
 
 When adding a meta to a format-only target, record its format in the meta and remove the target's `edit-only-context` property, preserving other frontmatter fields.
 

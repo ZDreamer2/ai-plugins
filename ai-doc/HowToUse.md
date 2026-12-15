@@ -8,7 +8,7 @@ The framework uses three document layers:
 
 **AiDocFormatDoc** (`.format.md`) — Format blueprints. Defines HOW to write a type of document: template, structure rules, validation. Formats already exist for common types — you rarely need to create new ones.
 
-**AiDocMetaDoc** (`.meta.md`) — Additional authoring context: purpose, constraints, required reading, and usage patterns. Optional when the format and task provide enough context.
+**AiDocMetaDoc** (`.ai-doc-meta/<name>.meta.md`) — Additional authoring context: purpose, constraints, required reading, and usage patterns. Optional when the format and task provide enough context.
 
 **AiDoc** (`.md`) — The actual document AI agents read during tasks. Concise, actionable, optimized for the chosen format.
 
@@ -64,7 +64,7 @@ ${AGENT_SKILL(ai-doc)} meta Create meta file for docs/Code/Core/Ai/Mcp/McpTests.
 
 **What you get:**
 
-An AiDocMetaDoc (`.meta.md`) with:
+An AiDocMetaDoc (`.ai-doc-meta/<name>.meta.md`) with:
 - **Goals and principles** — what the document achieves
 - **AiDocFormat** — which format blueprint to follow
 - **MUST read / MAY read** — required and optional context for editing
@@ -260,7 +260,7 @@ ${AGENT_SKILL(ai-doc)} move docs/Old/FeatureFolder to docs/New/FeatureFolder
 ```
 
 **What happens:**
-1. AI identifies all files to move (including `.meta.md` companions)
+1. AI identifies all files to move (including `.ai-doc-meta/*.meta.md` companions)
 2. AI searches for all references to these files
 3. Files are moved with `git mv` to preserve history
 4. All references are updated
@@ -292,7 +292,7 @@ ${AGENT_SKILL(ai-doc)} meta Create meta for docs/Code/Core/Ai/Mcp/McpTests.md wi
 - tests/Services/Ai/Mcp/Redmine/RedmineMcpServerSchemaTest.php is a good example
 ```
 
-Review the generated `.meta.md` — check that goals, required reading, and format look right.
+Review the generated `.ai-doc-meta/McpTests.meta.md` — check that goals, required reading, and format look right.
 
 **Step 2: Create AiDoc**
 ```
@@ -323,7 +323,7 @@ The AI reads the document's meta when present, its format and required sources, 
 ${AGENT_SKILL(ai-doc)} move docs/Code/Domain/OldModule to docs/Code/Domain/NewModule
 ```
 
-The AI moves all files (including `.meta.md` companions), updates every reference across the codebase, and verifies nothing is broken.
+The AI moves all files (including `.ai-doc-meta/*.meta.md` companions), updates every reference across the codebase, and verifies nothing is broken.
 
 ---
 

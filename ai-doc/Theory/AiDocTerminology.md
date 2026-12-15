@@ -10,7 +10,7 @@ This document establishes foundational terminology for the AiDoc documentation s
 
 **AiDocFormatDoc** - Specification document that defines an AiDocFormat. Establishes WHAT documents in that format are and HOW to write them. Purpose: Teach AI how to create documents following a specific format.
 
-**AiDocMetaDoc** - Additional context for creating or editing an AiDoc reliably, alongside the target when present. Purpose: Explain intent, usage context, important authoring constraints and relevant sources; the target owns its content and document-level decisions. Loaded during creation and editing, not during AiDoc use in normal tasks.
+**AiDocMetaDoc** - Additional context for creating or editing an AiDoc reliably, paired with the target when present. Purpose: Explain intent, usage context, important authoring constraints and relevant sources; the target owns its content and document-level decisions. Loaded during creation and editing, not during AiDoc use in normal tasks.
 
 ## File Naming Conventions
 
@@ -25,15 +25,18 @@ An AiDoc references its AiDocFormatDoc through its AiDocMetaDoc or through the `
 
 ### AiDocMetaDoc Files
 
-AiDocMetaDoc files insert `.meta` before the final `.md` extension:
-- `doc.md` -> `doc.meta.md`
-- `doc.format.md` -> `doc.format.meta.md`
+`.ai-doc-meta/` is the per-directory authoring directory for companion AiDocMetaDoc files and other authoring-only material.
+
+Each companion AiDocMetaDoc lives in its target's `.ai-doc-meta/` subdirectory with `.meta` inserted before the final `.md` extension:
+- `dir/doc.md` -> `dir/.ai-doc-meta/doc.meta.md`
+- `dir/doc.format.md` -> `dir/.ai-doc-meta/doc.format.meta.md`
+- `dir/.ai-doc-meta/sub/doc.md` -> `dir/.ai-doc-meta/sub/.ai-doc-meta/doc.meta.md`
 
 ## Editing context
 
 When creating or editing an AiDoc, read its meta, format and their required sources. This context is for editing, not normal document use.
 
-Editing context comes from the companion `.meta.md` file or a meta/format referenced by the `edit-only-context` YAML property. Property paths are document-relative or use `AI_DOC_PLUGIN/...`.
+Editing context comes from the companion AiDocMetaDoc or a meta/format referenced by the `edit-only-context` YAML property. Property paths are document-relative or use `AI_DOC_PLUGIN/...`.
 
 ## Plugin Reference Convention
 
@@ -47,10 +50,10 @@ Two examples showing the complete system in practice:
 IssueInfo.format.md (AiDocFormatDoc)
   -> defines: IssueInfo (AiDocFormat)
        -> guides writing: IssueInfo.md for issue #123 (AiDoc)
-            -> editing context: IssueInfo.meta.md (AiDocMetaDoc)
+            -> editing context: .ai-doc-meta/IssueInfo.meta.md (AiDocMetaDoc)
 
 Workflow.format.md (AiDocFormatDoc)
   -> defines: Workflow (AiDocFormat)
        -> guides writing: BuildDoc.md (AiDoc)
-            -> editing context: BuildDoc.meta.md (AiDocMetaDoc)
+            -> editing context: .ai-doc-meta/BuildDoc.meta.md (AiDocMetaDoc)
 ```

@@ -39,7 +39,7 @@ Workflow loads TypicalUseContext.md specification when building the "Typical Use
 
 #### Referenced when improving existing AiDocMetaDoc usage patterns section
 
-`Improve usage patterns section in docs/Code/Repository/Repository.meta.md to better distinguish unique patterns`
+`Improve usage patterns section in docs/Code/Repository/.ai-doc-meta/Repository.meta.md to better distinguish unique patterns`
 
 Direct reference for clarifying what constitutes distinct vs redundant usage patterns.
 

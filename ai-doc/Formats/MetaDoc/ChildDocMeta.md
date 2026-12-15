@@ -20,8 +20,8 @@ MUST include these elements to identify the extending nature:
 
 Always include parent's AiDocMetaDoc:
 ```markdown
-- [Parent editing context](path/to/HubDoc.meta.md) - Understand when the parent is used and how it loads this child document
-- ALWAYS include all documents from "MUST Read Section" of [Parent editing context](path/to/HubDoc.meta.md)
+- [Parent editing context](path/to/.ai-doc-meta/HubDoc.meta.md) - Understand when the parent is used and how it loads this child document
+- ALWAYS include all documents from "MUST Read Section" of [Parent editing context](path/to/.ai-doc-meta/HubDoc.meta.md)
 ```
 
 ### Typical Use Context Section

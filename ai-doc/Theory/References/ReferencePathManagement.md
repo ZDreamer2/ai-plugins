@@ -8,7 +8,7 @@ Rules for authoring and following document references in the ai-doc system. Cove
 
 Use paths relative to the directory containing the referencing document by default. This applies to skills, workflows, supporting documents, formats, and meta documents. A meta document uses its own directory as the base.
 
-For example, from `skills/ai-doc/SKILL.md`, write `[AiDoc terminology](../../Theory/AiDocTerminology.md)`. From a document in `Theory/`, write `[AiDoc terminology](AiDocTerminology.md)`.
+For example, from `skills/ai-doc/SKILL.md`, write `[AiDoc terminology](../../Theory/AiDocTerminology.md)`. From a document in `Theory/`, write `[AiDoc terminology](AiDocTerminology.md)`. From `Theory/.ai-doc-meta/AiDocTerminology.meta.md`, write `[AiDoc terminology](../AiDocTerminology.md)`.
 
 ### Project code files
 

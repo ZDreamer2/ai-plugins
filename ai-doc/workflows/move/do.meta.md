@@ -6,7 +6,7 @@ Specification for editing [documentation relocation workflow](do.md). Defines pu
 
 - Systematic workflow for moving documentation files while maintaining reference integrity
 - MUST ensure all references are updated when files move
-- MUST handle accompanying .meta.md files (move them together with main AiDocs)
+- MUST handle accompanying `.ai-doc-meta/*.meta.md` files (move them together with main AiDocs into the destination's `.ai-doc-meta/` directory)
 - MUST verify no broken references remain after move
 - Reference search MUST stay in find-doc.py rather than returning to prose instructions: search tools respect .gitignore by default, so nested sibling repositories - which hold the references most likely to break - are skipped without any signal, and describing the workaround would prescribe HOW to search
 
@@ -16,7 +16,7 @@ Specification for editing [documentation relocation workflow](do.md). Defines pu
 
 ## MUST read before editing do.md
 
-- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Apply its AiDocMetaDoc naming convention when maintaining document pairs
+- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Apply its `.ai-doc-meta/` companion meta convention when maintaining document pairs
 
 ## MAY read for additional context before editing do.md
 
@@ -37,5 +37,5 @@ User invokes ai-doc move -> [ai-doc skill](../../skills/ai-doc/SKILL.md) classif
 ### Role do.md serves during use
 
 - Procedural orchestration of file movement with reference integrity
-- Ensures .meta.md files are moved together with their main AiDocs
+- Ensures `.ai-doc-meta/*.meta.md` companions are moved together with their main AiDocs
 - Quality control through verification that no broken references remain

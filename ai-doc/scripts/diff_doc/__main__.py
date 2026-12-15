@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 
 
+META_DIR = ".ai-doc-meta"
+META_SUFFIX = ".meta.md"
+
+
 def find_repo_root(start: Path) -> Path | None:
 	for directory in [start, *start.parents]:
 		if (directory / ".git").exists():
@@ -37,7 +41,7 @@ def show_diff(document: Path) -> None:
 	if root is None:
 		raise RuntimeError(f"not in a Git repository: {document}")
 
-	meta = document.with_suffix(".meta.md")
+	meta = document.parent / META_DIR / f"{document.stem}{META_SUFFIX}"
 	paths = [document, meta]
 	names = [str(path.relative_to(root)) for path in paths]
 	indexed = set(run_git(root, ["ls-files", "-z", "--", *names]).split("\0"))

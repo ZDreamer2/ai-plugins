@@ -16,6 +16,8 @@ from urllib.parse import unquote, urlsplit
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
+META_DIR = ".ai-doc-meta"
+META_SUFFIX = ".meta.md"
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 ESCAPE = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])")
@@ -217,6 +219,22 @@ def read_document(path: Path) -> str:
 	return path.read_text(encoding="utf-8")
 
 
+def is_meta_path(path: Path) -> bool:
+	return (
+		path.parent.name == META_DIR
+		and path.name.endswith(META_SUFFIX)
+		and len(path.name) > len(META_SUFFIX)
+	)
+
+
+def meta_target(meta: Path) -> Path:
+	return meta.parent.parent / f"{meta.name[:-len(META_SUFFIX)]}.md"
+
+
+def companion_meta(document: Path) -> Path:
+	return document.parent / META_DIR / f"{document.stem}{META_SUFFIX}"
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("docs", metavar="DOC", nargs="+", help="Markdown file to validate")
@@ -263,12 +281,12 @@ def main() -> int:
 		data = load(path)
 		if data is None:
 			continue
-		is_meta = path.name.endswith(".meta.md")
-		target = path.with_name(path.name[:-8] + ".md") if is_meta else None
-		if is_meta:
+		if is_meta_path(path):
+			target = meta_target(path)
 			metas[path] = target
 		else:
-			meta = path.with_name(path.stem + ".meta.md")
+			target = None
+			meta = companion_meta(path)
 			try:
 				has_meta = meta.exists()
 			except OSError as error:

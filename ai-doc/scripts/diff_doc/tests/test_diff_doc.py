@@ -65,12 +65,12 @@ class DiffDocTests(unittest.TestCase):
 
 	def test_staged_and_unstaged_pair_diff_against_head_without_index_changes(self):
 		self.write("Doc.md", "old document\n")
-		self.write("Doc.meta.md", "old meta\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "old meta\n")
 		self.commit()
 		self.write("Doc.md", "staged document\n")
 		self.git("add", "Doc.md")
 		self.write("Doc.md", "final document\n")
-		self.write("Doc.meta.md", "final meta\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "final meta\n")
 		index = (self.repo / ".git/index").read_bytes()
 		output = self.successful(self.run_script())
 		self.assertIn("-old document", output)
@@ -82,7 +82,7 @@ class DiffDocTests(unittest.TestCase):
 
 	def test_unchanged_pair_has_no_diff(self):
 		self.write("Doc.md", "unchanged\n")
-		self.write("Doc.meta.md", "unchanged meta\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "unchanged meta\n")
 		self.commit()
 		output = self.successful(self.run_script())
 		self.assertIn("No changes in document or meta.", output)
@@ -96,26 +96,35 @@ class DiffDocTests(unittest.TestCase):
 		self.assertIn("+after", output)
 		self.assertNotIn("Doc.meta.md", output)
 
+	def test_sibling_meta_is_ignored(self):
+		self.write("Doc.md", "unchanged\n")
+		self.write("Doc.meta.md", "sibling before\n")
+		self.commit()
+		self.write("Doc.meta.md", "sibling after\n")
+		output = self.successful(self.run_script())
+		self.assertIn("No changes in document or meta.", output)
+		self.assertNotIn("sibling after", output)
+
 	def test_only_changed_meta_shown(self):
 		self.write("Doc.md", "unchanged\n")
-		self.write("Doc.meta.md", "before\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "before\n")
 		self.commit()
-		self.write("Doc.meta.md", "after\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "after\n")
 		output = self.successful(self.run_script())
-		self.assertIn("diff --git a/Doc.meta.md b/Doc.meta.md", output)
+		self.assertIn("diff --git a/.ai-doc-meta/Doc.meta.md b/.ai-doc-meta/Doc.meta.md", output)
 		self.assertNotIn("diff --git a/Doc.md b/Doc.md", output)
 
 	def test_new_pair_reports_status_only_and_leaves_index_unchanged(self):
 		self.write("Existing.md", "baseline\n")
 		self.commit()
 		self.write("Doc.md", "PRIVATE UNTRACKED CONTENT\n")
-		self.write("Doc.meta.md", "PRIVATE STAGED CONTENT\n")
-		self.git("add", "Doc.meta.md")
+		self.write(".ai-doc-meta/Doc.meta.md", "PRIVATE STAGED CONTENT\n")
+		self.git("add", ".ai-doc-meta/Doc.meta.md")
 		self.write("Unrelated.md", "unrelated\n")
 		index = (self.repo / ".git/index").read_bytes()
 		output = self.successful(self.run_script())
 		self.assertIn("untracked: Doc.md", output)
-		self.assertIn("added: Doc.meta.md", output)
+		self.assertIn("added: .ai-doc-meta/Doc.meta.md", output)
 		self.assertNotIn("CONTENT", output)
 		self.assertNotIn("diff --git", output)
 		self.assertNotIn("Unrelated.md", output)
@@ -123,11 +132,11 @@ class DiffDocTests(unittest.TestCase):
 
 	def test_unborn_repository_reports_indexed_and_untracked_as_new(self):
 		self.write("Doc.md", "new indexed document\n")
-		self.write("Doc.meta.md", "new untracked meta\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "new untracked meta\n")
 		self.git("add", "Doc.md")
 		output = self.successful(self.run_script())
 		self.assertIn("added: Doc.md", output)
-		self.assertIn("untracked: Doc.meta.md", output)
+		self.assertIn("untracked: .ai-doc-meta/Doc.meta.md", output)
 		self.assertNotIn("new indexed", output)
 		self.assertNotIn("new untracked", output)
 
@@ -135,18 +144,19 @@ class DiffDocTests(unittest.TestCase):
 		self.write("Doc.md", "before\n")
 		self.commit()
 		self.write("Doc.md", "after\n")
-		self.write("Doc.meta.md", "new meta content\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "new meta content\n")
 		output = self.successful(self.run_script())
 		self.assertIn("+after", output)
-		self.assertIn("untracked: Doc.meta.md", output)
+		self.assertIn("untracked: .ai-doc-meta/Doc.meta.md", output)
 		self.assertNotIn("new meta content", output)
 
 	def test_deleted_doc_and_meta_are_diffed_even_when_parent_is_removed(self):
 		self.write("docs/Doc.md", "document deletion\n")
-		self.write("docs/Doc.meta.md", "meta deletion\n")
+		self.write("docs/.ai-doc-meta/Doc.meta.md", "meta deletion\n")
 		self.commit()
 		self.git("rm", "docs/Doc.md")
-		(self.repo / "docs/Doc.meta.md").unlink()
+		(self.repo / "docs/.ai-doc-meta/Doc.meta.md").unlink()
+		(self.repo / "docs/.ai-doc-meta").rmdir()
 		(self.repo / "docs").rmdir()
 		output = self.successful(self.run_script("docs/Doc.md"))
 		self.assertIn("-document deletion", output)
@@ -155,11 +165,20 @@ class DiffDocTests(unittest.TestCase):
 
 	def test_format_doc_uses_meta_before_final_extension(self):
 		self.write("Doc.format.md", "before\n")
-		self.write("Doc.format.meta.md", "meta before\n")
+		self.write(".ai-doc-meta/Doc.format.meta.md", "meta before\n")
 		self.commit()
-		self.write("Doc.format.meta.md", "meta after\n")
+		self.write(".ai-doc-meta/Doc.format.meta.md", "meta after\n")
 		output = self.successful(self.run_script("Doc.format.md"))
-		self.assertIn("Doc.format.meta.md", output)
+		self.assertIn(".ai-doc-meta/Doc.format.meta.md", output)
+		self.assertIn("+meta after", output)
+
+	def test_nested_doc_inside_authoring_directory_uses_its_own_meta_dir(self):
+		self.write("docs/.ai-doc-meta/search.eval/Eval.md", "eval\n")
+		self.write("docs/.ai-doc-meta/search.eval/.ai-doc-meta/Eval.meta.md", "meta before\n")
+		self.commit()
+		self.write("docs/.ai-doc-meta/search.eval/.ai-doc-meta/Eval.meta.md", "meta after\n")
+		output = self.successful(self.run_script("docs/.ai-doc-meta/search.eval/Eval.md"))
+		self.assertIn("docs/.ai-doc-meta/search.eval/.ai-doc-meta/Eval.meta.md", output)
 		self.assertIn("+meta after", output)
 
 	def test_closest_nested_repository_wins_from_unrelated_cwd(self):
@@ -211,10 +230,10 @@ class DiffDocTests(unittest.TestCase):
 		self.commit(repo=nested)
 		self.write(".gitignore", "nested/\n")
 		(self.repo / "Doc.md").symlink_to("nested/Target.md")
-		self.write("Doc.meta.md", "meta before\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "meta before\n")
 		self.commit()
 		self.write("Target.md", "unrelated target after\n", repo=nested)
-		self.write("Doc.meta.md", "meta after\n")
+		self.write(".ai-doc-meta/Doc.meta.md", "meta after\n")
 		output = self.successful(self.run_script())
 		self.assertIn(f"Repository: {self.repo}\n", output)
 		self.assertIn("+meta after", output)
@@ -222,10 +241,11 @@ class DiffDocTests(unittest.TestCase):
 
 	def test_untracked_dangling_symlinks_report_status_only(self):
 		(self.repo / "Doc.md").symlink_to("Missing.md")
-		(self.repo / "Doc.meta.md").symlink_to("Missing.meta.md")
+		(self.repo / ".ai-doc-meta").mkdir()
+		(self.repo / ".ai-doc-meta/Doc.meta.md").symlink_to("Missing.meta.md")
 		output = self.successful(self.run_script())
 		self.assertIn("untracked: Doc.md", output)
-		self.assertIn("untracked: Doc.meta.md", output)
+		self.assertIn("untracked: .ai-doc-meta/Doc.meta.md", output)
 		self.assertNotIn("Missing", output)
 		self.assertNotIn("diff --git", output)
 

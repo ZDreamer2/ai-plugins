@@ -12,7 +12,7 @@ Read context, classify the user's intent and dispatch to the right handler.
 
 ## MUST READ Context
 
-- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Use its definitions and meta-document naming convention
+- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Use its definitions and `.ai-doc-meta/` meta convention
 - [AiDoc writing principles](../../Theory/AiDocBaseFormat.md) - Writing and formatting principles to follow during any AiDoc changes
 
 ## Handlers

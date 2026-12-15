@@ -18,11 +18,11 @@ Moves documentation files while maintaining reference integrity across the codeb
 ### Step 1: Identify files to move
 
 Review foundational document:
-- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Apply the AiDocMetaDoc naming convention when pairing documents for the move
+- [AiDoc terminology](../../Theory/AiDocTerminology.md) - Apply the `.ai-doc-meta/` companion meta convention when pairing documents for the move
 
 Determine all files that need moving:
-- For single file: check for accompanying .meta.md file (per the [AiDocMetaDoc naming convention](../../Theory/AiDocTerminology.md#aidocmetadoc-files))
-- For folder: list all contents including .meta.md files
+- For single file: check for its companion `.ai-doc-meta/<name>.meta.md` file (per [AiDocMetaDoc files](../../Theory/AiDocTerminology.md#aidocmetadoc-files)) and pair it with the destination's `.ai-doc-meta/` directory
+- For folder: list all contents including `.ai-doc-meta/` subdirectories
 
 ### Step 2: Search for references
 
@@ -63,5 +63,5 @@ Run `python3 "<this-workflow-dir>/../../scripts/check_doc" <moved-or-edited-doc>
 
 ## Key Principles
 
-- .meta.md files MUST move together with their main AiDocs
+- Companion `.ai-doc-meta/*.meta.md` files MUST move together with their main AiDocs into the destination's `.ai-doc-meta/` directory
 - Verification is mandatory - workflow incomplete without confirming no broken references
