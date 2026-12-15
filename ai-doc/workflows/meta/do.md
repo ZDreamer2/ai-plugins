@@ -13,6 +13,12 @@ Create or improve an AiDocMetaDoc with the additional context needed to create o
 
 - New or improved AiDocMetaDoc following the [AiDocMetaDoc format](../../Formats/MetaDoc/AiDocMetaDoc.format.md)
 
+## Observed Execution Patterns
+
+First drafts of metas consistently drift into repeating the target: copying existing contents, dialogue decisions or facts from linked sources into the meta as if they were constraints. Because each bullet is factually accurate, a routine reread tends to approve the draft as complete and defensible.
+
+Treat the first draft as provisional. Before running mechanical checks, interrogate each passage as suspected repetition rather than verifying that it sounds useful.
+
 ## Workflow
 
 ### Step 1: Understand the target
@@ -63,13 +69,16 @@ Create or revise the meta as a complement to the target, giving its author the c
 
 When adding a meta to a format-only target, record its format in the meta and remove the target's `edit-only-context` property, preserving other frontmatter fields.
 
-### Step 4: Reread and validate
+### Step 4: Review and prune
 
-Reread the resulting meta after writing it. For an existing target, consider the two documents together; for a new target, assess whether the meta orients its author while leaving document-level decisions open to authorship.
+Reread the resulting meta after writing it; for an existing target, consider the two documents together.
 
-Run `python3 "<this-workflow-dir>/../../scripts/check_doc" <meta-doc-path>` from the task's working directory. Review findings for relevance to the current edit.
+- Challenge each passage, especially in the goals and principles section, against the [goals and principles criterion](../../Formats/MetaDoc/AiDocMetaDoc.format.md#aidocnamemd-goals-and-principles-section): does it give future editors context they would otherwise lose, or repeat what belongs in the target, its format or a required source? An absent target is not a reason to store its prospective contents here.
+- Rewrite content-repeating passages into the underlying intent they protect, or remove passages whose only purpose is to retain document-level decisions.
+- Check that recorded constraints agree with the referenced contracts, apply the [shared editorial criteria](../build/workflows/on-build-done.md) to concrete passages, and reread any revised passages.
 
-- Check the [format's validation rules](../../Formats/MetaDoc/AiDocMetaDoc.format.md#validation-rules) and resolve any references outside the helper's inline-link scope. Required source references should resolve to available context.
-- Assess the result against the [goals and principles criterion](../../Formats/MetaDoc/AiDocMetaDoc.format.md#aidocnamemd-goals-and-principles-section): what useful editing context does each passage add beyond the target and required sources? An absent target is not a reason to store its prospective contents in the meta.
-- Remove passages whose only purpose is to retain document-level decisions. Keep limited overlap when it improves explanation, and check that recorded constraints agree with the referenced contracts.
-- Apply the [shared editorial criteria](../build/workflows/on-build-done.md). Reread any revised passages before finishing.
+### Step 5: Validate
+
+Run `python3 "<this-workflow-dir>/../../scripts/check_doc" <meta-doc-path>` from the task's working directory and review findings for relevance to the current edit.
+
+Check the [format's validation rules](../../Formats/MetaDoc/AiDocMetaDoc.format.md#validation-rules) and resolve any references outside the helper's inline-link scope. Required source references should resolve to available context.
