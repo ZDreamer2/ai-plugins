@@ -45,14 +45,14 @@ class ExtractionTests(unittest.TestCase):
 
     def test_moved_authoring_context_has_no_shared_lifecycle_dependency(self) -> None:
         for name in ("AuthoringSyntax.meta.md", "HostRendering.meta.md"):
-            text = (ROOT / "ai-marketplace/docs" / name).read_text(encoding="utf-8")
+            text = (ROOT / "ai-marketplace/docs/.ai-doc-meta" / name).read_text(encoding="utf-8")
             self.assertNotIn("@common/docs/forge/", text)
-            self.assertIn("../../@common/docs/Maintaining.md", text)
+            self.assertIn("../../../@common/docs/Maintaining.md", text)
         for relative in (
-            "ai-marketplace/codebase/on-plan.meta.md",
-            "ai-marketplace/codebase/on-build.meta.md",
-            "ai-doc/Theory/docs-usefulness.meta.md",
-            "ai-doc/Formats/WorkflowDoc/SubagentDelegation.meta.md",
+            "ai-marketplace/codebase/.ai-doc-meta/on-plan.meta.md",
+            "ai-marketplace/codebase/.ai-doc-meta/on-build.meta.md",
+            "ai-doc/Theory/.ai-doc-meta/docs-usefulness.meta.md",
+            "ai-doc/Formats/WorkflowDoc/.ai-doc-meta/SubagentDelegation.meta.md",
         ):
             self.assertNotIn("dev/forge/", (ROOT / relative).read_text(encoding="utf-8"))
 
@@ -89,7 +89,7 @@ class ExtractionTests(unittest.TestCase):
                 self.assertFalse((tree / "@common/docs/Maintaining.md").exists())
                 for path in tree.rglob("*"):
                     self.assertFalse(path.is_symlink(), str(path))
-                    self.assertNotIn(path.name, {"@common", "@setup", "@setup-sources"})
+                    self.assertNotIn(path.name, {"@common", "@setup", "@setup-sources", ".ai-doc-meta"})
                 for name in PLUGIN_NAMES:
                     plugin = tree / name
                     if host == "pi":
@@ -105,6 +105,7 @@ class ExtractionTests(unittest.TestCase):
                     "ai-doc/scripts/find-doc.py",
                     "ai-doc/scripts/move-doc.py",
                     "ai-doc/scripts/diff_doc/__main__.py",
+                    "ai-doc/scripts/migrate_meta/__main__.py",
                     "ai-doc/skills/ai-doc-ref/Tools/print-ai-doc-by-ref.py",
                 ):
                     self.assertEqual((tree / relative).stat().st_mode & 0o777,

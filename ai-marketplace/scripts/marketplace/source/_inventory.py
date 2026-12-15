@@ -36,7 +36,7 @@ _VCS_DIRS = {
 
 
 def _is_authoring_directory(name: str) -> bool:
-    return name == ".meta" or name.endswith(".eval")
+    return name == ".ai-doc-meta" or name.endswith(".eval")
 
 
 def is_authoring_path(source: Path, path: Path, resolved: Path) -> bool:
@@ -47,9 +47,7 @@ def is_authoring_path(source: Path, path: Path, resolved: Path) -> bool:
         parts = candidate.relative_to(source).parts
         if any(_is_authoring_directory(part) for part in parts[:-1]):
             return True
-        if _is_authoring_directory(candidate.name):
-            return candidate.is_dir()
-        return candidate.name.endswith(".meta.md") and not candidate.is_dir()
+        return _is_authoring_directory(candidate.name) and candidate.is_dir()
 
     return excluded(path) or (path != resolved and excluded(resolved))
 

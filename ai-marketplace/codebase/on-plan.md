@@ -51,7 +51,7 @@ The package boundary is independent of how the distribution makes it importable.
 
 ## Documentation
 
-Practical documents guide the agent doing the task. A companion `<name>.meta.md` supplies authoring context and is read when editing that document. Ai-doc supplies document formats and editing workflows; meta documents outside ai-doc refer to its content through `AI_DOC_PLUGIN/...`.
+Practical documents guide the agent doing the task. A companion `.ai-doc-meta/<name>.meta.md` supplies authoring context and is read when editing that document. Ai-doc supplies document formats and editing workflows; meta documents outside ai-doc refer to its content through `AI_DOC_PLUGIN/...`.
 
 Reusable codebase conventions live in codebase guidance. A particular plugin's workflow and domain knowledge stay with that plugin. Marketplace inventories, deployment details and tool commands belong to the concrete marketplace's documentation.
 
