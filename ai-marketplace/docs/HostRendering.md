@@ -15,7 +15,7 @@ The build renders shared plugin sources for Claude Code, Codex, Pi and Antigravi
 
 Marketplace branding comes from optional source-root `.marketplace/identity.json`: `name`, `owner`, `description`, `display_name` and `pi_package_prefix`. Claude uses the configured name, owner and description; Codex uses the name and `interface.displayName`; Pi prepends the package prefix to the resolved plugin name. The independent Pi validator reads the same source configuration. Missing configuration preserves zd-plugins defaults; present configuration requires all five fields and is validated before output replacement. See the [maintainer guide](../../@common/docs/Maintaining.md) for accepted values.
 
-Automatic plugin versions and Claude installer stamps use UTC. Plugin versions use `YY.MM.DDHHMMSS` with each numeric component normalized to an integer string, preserving internal time zeros. Explicit versions are unchanged. Installer stamps use fixed-width `YY.MM.DDHHMM`.
+Automatic plugin versions use the UTC timestamp of the latest Git commit touching the plugin, `@common` or any mounted source directory, including nested mounts. The build formats it as `YY.MM.DDHHMMSS` with each numeric component normalized to an integer string, preserving internal time zeros. Explicit versions are unchanged. Claude installer stamps use fixed-width `YY.MM.DDHHMM` in UTC.
 
 Additional manifest keys such as `hooks`, `mcpServers` and `lsp` pass through to Claude metadata unchanged. Codex and Pi metadata carry only their fixed generated fields; Pi packages do not activate Claude hook configuration.
 
@@ -83,7 +83,9 @@ Agent placeholders are resolved after Markdown composition, including in text in
 
 Markdown uses native Jinja includes and conditionals by default. The build strips build-only frontmatter and renders the body for the selected host. `build-template: false` leaves the document's Jinja syntax literal; it does not disable agent placeholders or host conversion. See the [authoring syntax](AuthoringSyntax.md#markdown-templates) for source rules.
 
-The loader resolves an include relative to the file declaring it and rebases static Markdown links from each fragment directly to the final output. Including a file does not add it to the distribution. An external fragment's relative targets are checked against the files the consuming plugin publishes.
+All four hosts receive a mounted folder's files at the consuming path. The build evaluates Markdown with that path's variables and `build.host`; using an undefined variable fails rendering. The `.marketplace-build.yml` files stay in source. Pi preflight checks mounted skills under the consuming plugin, and Pi validation rejects published build configs.
+
+The loader resolves each include relative to the declaring file's logical path and rebases static Markdown links from each fragment directly to the final output. Including a file does not add it to the distribution. An external fragment's relative targets are checked against the files the consuming plugin publishes.
 
 ## Runtime and host-specific behavior
 

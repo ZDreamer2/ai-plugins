@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 from typing import Any, Iterable
 
+from ._folders import _is_authoring_directory, is_authoring_path, resolve_folder
 from ._manifest import read_manifest
 
 
@@ -33,23 +34,6 @@ _VCS_DIRS = {
     ".svn", "_svn", "CVS", "_darcs", ".arch-params", ".monotone", ".bzr",
     ".git", ".hg",
 }
-
-
-def _is_authoring_directory(name: str) -> bool:
-    return name == ".ai-doc-meta" or name.endswith(".eval")
-
-
-def is_authoring_path(source: Path, path: Path, resolved: Path) -> bool:
-    """Exclude authoring files by both logical path and resolved origin."""
-    def excluded(candidate: Path) -> bool:
-        if not candidate.is_relative_to(source):
-            return False
-        parts = candidate.relative_to(source).parts
-        if any(_is_authoring_directory(part) for part in parts[:-1]):
-            return True
-        return _is_authoring_directory(candidate.name) and candidate.is_dir()
-
-    return excluded(path) or (path != resolved and excluded(resolved))
 
 
 def discover_source(
@@ -111,20 +95,27 @@ def discover_source(
     plugins = []
     for manifest in sorted(manifests):
         plugin_dir = manifest.parent
+        root = plugin_dir.relative_to(directory)
+
+        def entries(group: str, names: tuple[str, ...]) -> Iterable[str]:
+            parent, _ = resolve_folder(directory, root / group)
+            if not parent.is_dir() or excluded_entry(parent):
+                return
+            for child in parent.iterdir():
+                if child.name.startswith(".") or not child.is_dir() or excluded_entry(child):
+                    continue
+                logical = root / group / child.name
+                folder, _ = resolve_folder(directory, logical)
+                for name in names:
+                    path = folder / name
+                    if path.is_file() and not excluded_entry(path):
+                        yield f"{group}/{child.name}/{name}"
+
         skills = tuple(sorted(
-            path.parent.relative_to(plugin_dir).as_posix()
-            for path in plugin_dir.glob("skills/*/SKILL.md")
-            if not path.parent.name.startswith(".") and path.is_file()
-            and not excluded_entry(path)
+            path.rpartition("/")[0] for path in entries("skills", ("SKILL.md",))
         ))
-        extensions = tuple(sorted(
-            path.relative_to(plugin_dir).as_posix()
-            for suffix in ("js", "mjs", "ts")
-            for path in plugin_dir.glob(f"extensions/*/index.{suffix}")
-            if not path.parent.name.startswith(".") and path.is_file()
-            and not excluded_entry(path)
-        ))
-        bin_dir = plugin_dir / "bin"
+        extensions = tuple(sorted(entries("extensions", ("index.js", "index.mjs", "index.ts"))))
+        bin_dir, _ = resolve_folder(directory, root / "bin")
         bin_commands = tuple(sorted(
             path.name
             for path in (
@@ -136,7 +127,7 @@ def discover_source(
             and os.access(path, os.X_OK) and not excluded_entry(path)
         ))
         plugins.append(SourcePlugin(
-            root=plugin_dir.relative_to(directory).as_posix(),
+            root=root.as_posix(),
             directory=plugin_dir,
             manifest=read_manifest(manifest),
             skills=skills,

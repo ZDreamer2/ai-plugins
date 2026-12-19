@@ -8,8 +8,8 @@ import stat
 from typing import Any
 
 from marketplace.source import (
-    MarketplaceIdentity, SourcePlugin, discover_source, is_authoring_path, plugin_name,
-    read_marketplace_identity,
+    BUILD_CONFIG, MarketplaceIdentity, SourcePlugin, discover_source,
+    is_authoring_path, plugin_name, read_marketplace_identity, resolve_folder,
 )
 
 
@@ -59,6 +59,8 @@ def _assert_distribution_content(tree: Path) -> None:
             relative = path.relative_to(tree).as_posix()
             if path.is_symlink():
                 raise ValueError(f"Pi artifact must materialize symlink '{relative}'.")
+            if path.name == BUILD_CONFIG:
+                raise ValueError(f"Build configuration must not be published: '{relative}'.")
             if path.name == 'ai-plugin.yml':
                 raise ValueError(f"Source manifests must not be published: '{relative}'.")
             if path.is_dir():
@@ -172,7 +174,8 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
                       source: Path) -> None:
     exclude_output = _within(output, source)
 
-    def walk(directory: Path, ancestors: frozenset[Path]) -> None:
+    def walk(relative: Path, ancestors: frozenset[Path]) -> None:
+        directory, _ = resolve_folder(source, Path(plugin.root) / relative)
         try:
             origin = directory.resolve(strict=True)
         except (OSError, RuntimeError) as error:
@@ -196,11 +199,11 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
                 mode = path.stat().st_mode
                 if stat.S_ISDIR(mode):
                     if path.name not in _VCS_DIRS:
-                        walk(path, ancestors)
+                        walk(relative / path.name, ancestors)
                     continue
                 if not stat.S_ISREG(mode):
                     raise ValueError(f"Source resource '{path}' must be a file.")
-                destination = package / path.relative_to(plugin.directory)
+                destination = package / relative / path.name
                 if not destination.is_file():
                     raise ValueError(f"Missing bundled Pi resource '{destination}'.")
                 # Read both inputs, including Markdown, so unreadable source and
@@ -218,7 +221,7 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
                     f"Could not inspect source resource '{path}': {error}"
                 ) from error
 
-    walk(plugin.directory, frozenset())
+    walk(Path(), frozenset())
 
 
 def _assert_plugin(plugin: SourcePlugin, tree: Path, output: Path,

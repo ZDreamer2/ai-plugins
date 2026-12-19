@@ -1,12 +1,14 @@
 """Adapt inventoried Pi skills and reject defects before output mutation."""
 
 from copy import deepcopy
+from pathlib import Path
 import re
 from typing import Any, NoReturn
 
 from marketplace import dump_yaml, parse_yaml
 from marketplace.source import (
-    MarketplaceIdentity, SourceInventory, SourcePlugin, pi_skill_name, source_skill_name,
+    MarketplaceIdentity, SourceInventory, SourcePlugin, pi_skill_name,
+    resolve_folder, source_skill_name,
 )
 
 from ._result import FileRendering
@@ -139,7 +141,8 @@ def preflight_pi(
             path = (
                 relative if plugin.root == "." else plugin.root + "/" + relative
             )
-            content = (plugin.directory / relative).read_bytes().decode(
+            folder, _ = resolve_folder(inventory.directory, Path(path).parent)
+            content = (folder / "SKILL.md").read_bytes().decode(
                 "utf-8", "surrogateescape",
             )
             _render_owned_file_result(content, path, "pi", inventory, plugin.root, published)

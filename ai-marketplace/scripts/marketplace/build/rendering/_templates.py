@@ -4,7 +4,7 @@ import posixpath
 from pathlib import Path
 import sys
 
-from marketplace.source import SourceInventory, is_authoring_path
+from marketplace.source import SourceInventory, is_authoring_path, resolve_folder
 
 from ._editing_context import source_frontmatter
 from ._links import rebase_links
@@ -46,12 +46,18 @@ class Loader(BaseLoader):
         self.published = published
         self.sources: dict[str, str] = {}
 
+    def _physical(self, logical: str) -> Path:
+        path = Path(logical)
+        folder, _ = resolve_folder(self.inventory.directory, path.parent)
+        return folder / path.name
+
     def get_source(self, environment: Environment, template: str) -> tuple[str, str, None]:
         path = self.inventory.directory / template
         if template == self.output:
             return self.body, str(path), None
         if template in self.sources:
             return self.sources[template], str(path), None
+        path = self._physical(template)
         resolved = path.resolve()
         if is_authoring_path(self.inventory.directory, path, resolved):
             raise ValueError(f"{self.output}: cannot include authoring material {template!r}")
@@ -64,11 +70,12 @@ class Loader(BaseLoader):
         reject_legacy_includes(text, template)
 
         def validate(target: str) -> None:
-            candidate = self.inventory.directory / target
-            exists = (target in self.published if self.published is not None else candidate.is_file())
-            if (not target.startswith(self.root + '/') or not exists
-                    or not candidate.resolve().is_relative_to(self.inventory.directory.resolve())):
-                raise ValueError(f"{template}: link target {target!r} is not published in plugin {self.root!r}")
+            if target.startswith(self.root + '/'):
+                candidate = self._physical(target)
+                exists = target in self.published if self.published is not None else candidate.is_file()
+                if exists and candidate.resolve().is_relative_to(self.inventory.directory.resolve()):
+                    return
+            raise ValueError(f"{template}: link target {target!r} is not published in plugin {self.root!r}")
 
         external = self.root != '.' and not template.startswith(self.root + '/')
         text = rebase_links(text, template, self.output, validate if external else None)
@@ -81,7 +88,7 @@ class Loader(BaseLoader):
 
 def compose(
     body: str, logical_path: str, host: str, inventory: SourceInventory,
-    root: str | None, published: frozenset[str] | None,
+    root: str | None, published: frozenset[str] | None, variables: dict[str, object],
 ) -> str:
     """Preflight literal includes in all branches, then let Jinja render them."""
     loader = Loader(body, logical_path, root, inventory, published)
@@ -123,7 +130,7 @@ def compose(
 
     try:
         visit(logical_path, ())
-        return env.get_template(logical_path).render(build={'host': host})
+        return env.get_template(logical_path).render(build={'host': host}, **variables)
     except TemplateError as error:
         location = getattr(error, 'name', None) or logical_path
         line = getattr(error, 'lineno', None)

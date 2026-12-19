@@ -66,7 +66,7 @@ Use these markers for agent operations and skill invocations in shared Markdown.
 
 ## Markdown templates
 
-The builder renders Markdown bodies with Jinja by default. Set `build-template: false` in source frontmatter for a document that contains literal Jinja syntax or placeholders owned by another tool. The builder strips that field from its output. Keep runtime frontmatter static. Declare template variables in the body with Jinja's `set` or `with`.
+The builder renders Markdown bodies with Jinja by default. Set `build-template: false` in source frontmatter for a document that contains literal Jinja syntax or placeholders owned by another tool. The builder strips that field from its output. Keep runtime frontmatter static. Use Jinja's `set` or `with` for local variables.
 
 ```jinja
 {% include "../../docs/includes/example.md" %}
@@ -79,3 +79,18 @@ The builder renders Markdown bodies with Jinja by default. Set `build-template: 
 - Include paths MUST stay within the marketplace source root. Missing includes and cycles fail the build, including in inactive branches. Use `raw` blocks for literal Jinja syntax mixed with active directives. A fragment with `build-template: false` is included without evaluating its Jinja syntax.
 - Write static Markdown links and image paths relative to the file containing them. The build rebases them to the final output; external fragments MUST link to resources shipped by the consuming plugin. Paths inside code remain literal; agent-executed commands use the final output document as their base.
 - Include text needed inline; use a Markdown link for additional context the agent can read separately.
+
+### Folder variables and mounts
+
+Any source directory can contain a `.marketplace-build.yml` with `vars`, `source` or both. For example:
+
+```yaml
+# web/skills/run/.marketplace-build.yml
+source: ../../../base/skills/run
+vars:
+  web_mode: true
+```
+
+- `vars` maps Python identifiers other than `build` to Jinja values. Variables cascade from the marketplace root to the output document's directory; deeper definitions win.
+- `source` mounts an existing directory by a relative POSIX path from the config's directory. The config MUST be the only entry there. Targets MUST stay inside the marketplace, outside `.ai-doc-meta` and `*.eval` directories, and MUST NOT form cycles. A mounted skill's `name` MUST match the consuming skill directory.
+- At each mount, the source directory's own `vars` supply defaults, without its ancestors. The consuming ancestors override those defaults, then the mount's `vars` apply, then deeper directories override as usual.

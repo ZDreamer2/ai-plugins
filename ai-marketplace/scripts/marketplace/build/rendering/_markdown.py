@@ -1,6 +1,8 @@
 """Compose read-only includes before a single shared value pass."""
 
-from marketplace.source import SourceInventory, plugin_root_of
+from pathlib import Path
+
+from marketplace.source import SourceInventory, plugin_root_of, resolve_folder
 
 from ._agy import render_agy_skill
 from ._codex import render_codex_skill
@@ -93,5 +95,6 @@ def _render_markdown(
     if templated and any(opener in body for opener in ('{{', '{%', '{#')):
         from ._templates import compose
 
-        body = compose(body, logical_path, host, inventory, root, published)
+        _, variables = resolve_folder(inventory.directory, Path(logical_path).parent)
+        body = compose(body, logical_path, host, inventory, root, published, variables)
     return substitute(header + body, logical_path, host, inventory)

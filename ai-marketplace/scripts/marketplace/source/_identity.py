@@ -3,16 +3,42 @@
 from dataclasses import replace
 from datetime import datetime, tzinfo
 from datetime import timezone as datetime_timezone
+import os
 from pathlib import Path
 import subprocess
 
-from ._inventory import SourceInventory, SourcePlugin, plugin_name
+from ._folders import BUILD_CONFIG, _is_authoring_directory, resolve_folder
+from ._inventory import _VCS_DIRS, SourceInventory, SourcePlugin, plugin_name
 
 
-def _git_log(directory: Path, root: str, format: str) -> str:
+def _git_paths(source: Path, plugin: SourcePlugin) -> list[str]:
+    """Include every mounted directory, including intermediate mount markers."""
+    inputs: set[Path] = set()
+
+    def scan(folder: Path, logical: Path) -> None:
+        for current, dirs, files in os.walk(folder):
+            dirs[:] = [
+                name for name in dirs
+                if name not in _VCS_DIRS and not _is_authoring_directory(name)
+            ]
+            if BUILD_CONFIG not in files:
+                continue
+            relative = logical / Path(current).relative_to(folder)
+            origin, _ = resolve_folder(source, relative, inputs=inputs)
+            if origin != Path(current):
+                scan(origin, relative)
+
+    scan(plugin.directory, Path(plugin.root))
+    mounts = sorted(
+        path.relative_to(source).as_posix() for path in inputs if path.is_dir()
+    )
+    return [plugin.root, "@common", *mounts]
+
+
+def _git_log(directory: Path, paths: list[str], format: str) -> str:
     try:
         result = subprocess.run(
-            ["git", "log", "-1", f"--format={format}", "--", root, "@common"],
+            ["git", "log", "-1", f"--format={format}", "--", *paths],
             cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, check=False,
         )
@@ -42,12 +68,13 @@ def resolve_identity(
                     "share the name "
                     f"'{data['name']}': plugin names must be unique."
                 )
-        author = _git_log(inventory.directory, plugin.root, "%an")
+        paths = _git_paths(inventory.directory, plugin)
+        author = _git_log(inventory.directory, paths, "%an")
         if data.get("author") is None and author:
             data["author"] = {"name": author}
         version = data.get("version")
         if version is None or version == "AUTO_VERSION":
-            timestamp = _git_log(inventory.directory, plugin.root, "%ct")
+            timestamp = _git_log(inventory.directory, paths, "%ct")
             if timestamp:
                 date = datetime.fromtimestamp(int(timestamp), timezone)
             else:

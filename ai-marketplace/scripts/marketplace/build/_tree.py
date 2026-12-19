@@ -5,7 +5,9 @@ import os
 from pathlib import Path
 import shutil
 
-from marketplace.source import SourceInventory, is_authoring_path, plugin_root_of
+from marketplace.source import (
+    SourceInventory, is_authoring_path, plugin_root_of, resolve_folder,
+)
 
 from ._reports import AgyConstructReport, CodexConstructReport, PiConstructReport
 from .rendering import render_file_result
@@ -27,18 +29,21 @@ class SourceEntry:
 def source_entries(
     source: Path, output: Path,
 ) -> tuple[tuple[SourceEntry, ...], tuple[Path, ...]]:
-    """Return origin-sorted logical copies and excluded input file aliases."""
+    """Return origin-sorted logical copies and additional protected inputs."""
     entries: list[SourceEntry] = []
-    excluded_inputs: list[Path] = []
+    excluded_inputs: set[Path] = set()
     exclude_output = output.is_relative_to(source)
 
-    def walk(folder: Path, ancestors: frozenset[Path]) -> None:
+    def walk(logical: Path, ancestors: frozenset[Path]) -> None:
+        folder, _ = resolve_folder(source, logical, inputs=excluded_inputs)
         origin = folder.resolve(strict=True)
+        if exclude_output and origin.is_relative_to(output):
+            raise ValueError(f"Output '{output}' overlaps source input '{folder}'.")
         if origin in ancestors:
             raise ValueError(f"Directory symlink cycle at '{folder}'.")
         ancestors = ancestors | {origin}
         for path in folder.iterdir():
-            relative = path.relative_to(source).as_posix()
+            relative = (logical / path.name).as_posix()
             resolved = path.resolve()
             if relative in {
                 "@common", ".gitlab-ci.yml", ".gitlab", ".github", ".marketplace",
@@ -52,7 +57,7 @@ def source_entries(
                     path.is_symlink() and not path.is_dir()
                     and not path.is_relative_to(output)
                 ):
-                    excluded_inputs.append(path)
+                    excluded_inputs.add(path)
                 continue
             directory = path.is_dir()
             if directory and path.name in _VCS_DIRS:
@@ -62,9 +67,9 @@ def source_entries(
             if path.name != "ai-plugin.yml":
                 entries.append(SourceEntry(path, relative, directory))
             if directory:
-                walk(path, ancestors)
+                walk(logical / path.name, ancestors)
 
-    walk(source, frozenset())
+    walk(Path(), frozenset())
 
     def order(entry: SourceEntry) -> tuple[bytes, bytes]:
         try:
@@ -139,7 +144,7 @@ def render_tree(
                 report.add(entry.relative, owner, result.findings)
             for relative, content in result.extra_files.items():
                 companion = Path(entry.relative).parent / relative
-                if (entry.path.parent / relative).is_file():
+                if companion.as_posix() in published:
                     raise ValueError(
                         f"The Codex render generates '{companion.as_posix()}' "
                         f"from '{entry.relative}', but the source ships that file."

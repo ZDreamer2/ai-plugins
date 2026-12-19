@@ -10,7 +10,9 @@ import re
 from typing import Any
 
 from marketplace import TaggedValue
-from marketplace.source import discover_source, read_marketplace_identity, resolve_identity
+from marketplace.source import (
+    discover_source, read_marketplace_identity, resolve_folder, resolve_identity,
+)
 
 from ._installers import build_installers
 from ._readme import distribution_readmes
@@ -150,9 +152,9 @@ def build(
         inputs.append(identity_path)
     for plugin in inventory.plugins:
         inputs.append(plugin.directory / "ai-plugin.yml")
-        inputs.extend(
-            plugin.directory / skill / "SKILL.md" for skill in plugin.skills
-        )
+        for skill in plugin.skills:
+            folder, _ = resolve_folder(source, Path(plugin.root) / skill)
+            inputs.append(folder / "SKILL.md")
     installer_source = source / "@common/@setup-sources"
     inputs.extend(installer_source / name for name in (
         "install.sh", "install.ps1", "setup.py", "status-line.py", "settings.json",

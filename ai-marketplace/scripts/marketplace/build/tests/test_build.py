@@ -92,6 +92,100 @@ class BuildTests(unittest.TestCase):
             "name: main\nversion: 1.2.3\ndescription: Main plugin.\n"
         ))
 
+    def test_sibling_plugins_render_one_skill_with_different_defaults(self) -> None:
+        self.plugin("base", "name: base\ndescription: Base\n")
+        self.plugin("web", "name: web\ndescription: Web\n")
+        self.write("base/skills/run/.marketplace-build.yml", "vars: {web_mode: false}")
+        self.write("base/skills/run/SKILL.md", skill(body=(
+            "{% if web_mode %}Online{% else %}Local{% endif %}\n"
+        )))
+        self.write("web/skills/run/.marketplace-build.yml", (
+            "source: ../../../base/skills/run\nvars: {web_mode: true}"
+        ))
+        (self.source / "base/config-alias").symlink_to("skills/run/.marketplace-build.yml")
+        output = self.base / "output"
+        build(self.source, output, now=NOW)
+        for host in HOSTS:
+            tree = output / host
+            self.assertFalse((tree / "base/config-alias").exists())
+            self.assertIn("Local", (tree / "base/skills/run/SKILL.md").read_text())
+            self.assertIn("Online", (tree / "web/skills/run/SKILL.md").read_text())
+        self.assertEqual(validate_pi_distribution(self.source, output / "pi", output), 2)
+
+    def test_mounted_skill_variables_includes_and_resources(self) -> None:
+        self.plugin()
+        self.write(".marketplace-build.yml", "vars: {root: global, parent: global}")
+        self.write("main/.marketplace-build.yml", "vars: {parent: plugin, mode: plugin}")
+        self.write("main/skills/run/.marketplace-build.yml", (
+            "source: ../../../@common/skills/run\nvars: {mode: mounted, web: true}"
+        ))
+        self.write("@common/skills/run/.marketplace-build.yml", (
+            "vars: {base: shared, root: source, parent: source, web: false}"
+        ))
+        self.write("@common/skills/run/SKILL.md", skill(body=(
+            "{% if web %}{{ build.host }}: {% endif %}{% include 'docs/part.md' %}"
+        )))
+        self.write("@common/skills/run/docs/.marketplace-build.yml", "vars: {mode: deeper}")
+        self.write("@common/skills/run/docs/part.md", (
+            "{{ base }} {{ root }} {{ parent }} {{ mode }} {% include 'nested/link.md' %}"
+        ))
+        self.write("@common/skills/run/docs/nested/.marketplace-build.yml", (
+            "source: ../../../../links\nvars: {label: Nested}"
+        ))
+        self.write("@common/links/.marketplace-build.yml", "vars: {mode: default}")
+        self.write("@common/links/link.md", "[File](file.bin)\n")
+        self.write("@common/links/info.md", "{{ label }} {{ mode }}")
+        self.write("@common/links/file.bin", b"data")
+        output = self.base / "output"
+        build(self.source, output, now=NOW)
+        for host in HOSTS:
+            folder = output / host / "main/skills/run"
+            self.assertFalse(list((output / host).rglob(".marketplace-build.yml")))
+            self.assertIn(f"{host}: shared global plugin mounted [File](docs/nested/file.bin)",
+                          (folder / "SKILL.md").read_text())
+            self.assertEqual((folder / "docs/part.md").read_text(),
+                             "shared global plugin deeper [File](nested/file.bin)\n")
+            self.assertEqual((folder / "docs/nested/info.md").read_text(), "Nested deeper")
+        pi = output / "pi"
+        self.assertIn("name: main-run", (pi / "main/skills/run/SKILL.md").read_text())
+        self.assertEqual(validate_pi_distribution(self.source, pi, output), 1)
+        leaked = pi / "main/skills/run/.marketplace-build.yml"
+        leaked.write_text("vars: {}")
+        with self.assertRaisesRegex(ValueError, "must not be published"):
+            validate_pi_distribution(self.source, pi, output)
+        leaked.unlink()
+        (pi / "main/skills/run/docs/nested/file.bin").write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError, "corrupt Pi resource"):
+            validate_pi_distribution(self.source, pi, output)
+
+    def test_mounted_preflight_ignores_source_ancestors_and_rejects_renames(self) -> None:
+        self.plugin()
+        self.write("main/skills/run/.marketplace-build.yml", "source: ../../../@common/body")
+        self.write("@common/.marketplace-build.yml", "vars: {private_var: hidden}")
+        output = self.base / "output"
+        for content, error in (
+            (skill(body="{{ private_var }}"), "'private_var' is undefined"),
+            (skill("other"), "defines name 'other'"),
+        ):
+            self.write("@common/body/SKILL.md", content)
+            with self.assertRaisesRegex(ValueError, error):
+                build(self.source, output, now=NOW)
+            self.assertFalse(output.exists())
+
+    def test_build_config_and_mount_origins_are_protected_inputs(self) -> None:
+        self.plugin()
+        output = self.source / "out"
+        self.write("out/pi/config", "vars: {}")
+        marker = self.source / "main/.marketplace-build.yml"
+        marker.symlink_to(output / "pi/config")
+        with self.assertRaisesRegex(ValueError, "overlaps source input"):
+            build(self.source, output, now=NOW)
+        marker.unlink()
+        self.write("main/docs/.marketplace-build.yml", "source: ../../out/pi")
+        with self.assertRaisesRegex(ValueError, "overlaps source input"):
+            build(self.source, output, now=NOW)
+        self.assertTrue((output / "pi/config").exists())
+
     def test_external_include_is_embedded_without_bundling_its_source(self) -> None:
         self.plugin()
         self.write("@common/Entity.md", "---\nedit-only-context: Missing.meta.md\n---\n# Entity\n")

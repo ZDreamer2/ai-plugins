@@ -78,6 +78,22 @@ class IdentityTests(unittest.TestCase):
         self.commit("README.md", "2026-09-30T11:00:00+0000", "Root Author")
         self.assertEqual(self.identities(), data)
 
+    def test_auto_version_tracks_direct_and_nested_mounts(self) -> None:
+        self.init_git()
+        self.write("web/ai-plugin.yml", "version: AUTO_VERSION\n")
+        self.write("web/skills/run/.marketplace-build.yml", "source: ../../../base/skills/run")
+        self.write("base/skills/run/docs/.marketplace-build.yml", "source: ../../../../shared")
+        self.write("shared/guide.md", "Original")
+        self.commit(".", "2026-09-27T00:00:00+0000")
+        self.write("base/skills/run/SKILL.md", "New instructions")
+        self.commit("base", "2026-09-28T01:02:03+0000")
+        self.assertEqual(self.identities()["web"]["version"], "26.9.28010203")
+        self.write("shared/guide.md", "Updated")
+        self.commit("shared", "2026-09-29T04:05:06+0000")
+        self.write("base/unrelated.md", "Unrelated")
+        self.commit("base", "2026-09-30T00:00:00+0000")
+        self.assertEqual(self.identities()["web"]["version"], "26.9.29040506")
+
     def test_explicit_null_defaults_and_raw_mapping(self) -> None:
         self.init_git()
         self.write(

@@ -15,6 +15,7 @@ from marketplace.source import (
     pi_source_skill_names,
     plugin_name,
     plugin_root_of,
+    resolve_folder,
     source_skill_name,
 )
 
@@ -60,6 +61,60 @@ class InventoryTests(unittest.TestCase):
             "output/nested/tree",
             [p.root for p in discover_source(self.root).plugins],
         )
+
+    def test_build_config_rejects_invalid_mappings_and_sources(self) -> None:
+        self.write("file.txt")
+        self.write(".ai-doc-meta/private/doc.md")
+        self.write("sample.eval/doc.md")
+        (self.root / "escape").symlink_to(self.root.parent)
+        for config in (
+            "", "{}", "[]", "vars: [", "vars: {}\nunknown: true", "vars: []",
+            "vars: {1: 2}", "vars: {bad-key: 2}", "vars: {build: 1}",
+            "source: null", "source: 1", "source: ''", "source: /tmp",
+            r"source: ..\folder", "source: ../..", "source: ../missing",
+            "source: ../file.txt", "source: ../escape", "source: ../sample.eval",
+            "source: ../.ai-doc-meta/private", "source: .",
+        ):
+            with self.subTest(config=config):
+                self.write("mount/.marketplace-build.yml", config)
+                with self.assertRaisesRegex(ValueError, r"\.marketplace-build\.yml"):
+                    resolve_folder(self.root, "mount")
+
+    def test_folder_resolution_canonicalizes_root_and_bounds_config_symlinks(self) -> None:
+        source = self.root / "source"
+        self.write("source/mount/.marketplace-build.yml", "source: ../body")
+        marker = self.write("source/body/.marketplace-build.yml", "vars: {mode: local}")
+        alias = self.root / "alias"
+        alias.symlink_to(source)
+        self.assertEqual(resolve_folder(alias, "mount"), (source / "body", {"mode": "local"}))
+        marker.unlink()
+        marker.symlink_to(self.write("external.yml", "vars: {}"))
+        with self.assertRaisesRegex(ValueError, "outside the marketplace source"):
+            resolve_folder(alias, "mount")
+
+    def test_mount_is_marker_only_and_rejects_cycles(self) -> None:
+        self.write("a/.marketplace-build.yml", "source: ../b")
+        self.write("b/.marketplace-build.yml", "source: ../a")
+        extra = self.write("a/.hidden")
+        with self.assertRaisesRegex(ValueError, "only entry"):
+            resolve_folder(self.root, "a")
+        extra.unlink()
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            resolve_folder(self.root, "a")
+
+    def test_mounted_entry_points_keep_consuming_names(self) -> None:
+        self.write("plugin/ai-plugin.yml")
+        self.write("plugin/skills/.marketplace-build.yml", "source: ../../shared")
+        self.write("shared/run/.marketplace-build.yml", "source: ../../body")
+        self.write("body/SKILL.md")
+        self.write("plugin/extensions/tool/.marketplace-build.yml", "source: ../../../body")
+        self.write("body/index.ts")
+        self.write("plugin/bin/.marketplace-build.yml", "source: ../../commands")
+        self.write("commands/run").chmod(0o755)
+        plugin = discover_source(self.root).plugins[0]
+        self.assertEqual(plugin.skills, ("skills/run",))
+        self.assertEqual(plugin.extensions, ("extensions/tool/index.ts",))
+        self.assertEqual(plugin.bin_commands, ("run",))
 
     def test_immediate_skills_and_combined_extension_order(self) -> None:
         self.write("plugin/ai-plugin.yml")
