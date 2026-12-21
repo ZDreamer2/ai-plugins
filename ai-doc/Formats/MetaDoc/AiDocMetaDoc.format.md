@@ -56,9 +56,9 @@ Specification for creating and editing [AiDocName](../[AiDocName].md). Defines p
 
 ### "[AiDocName].md goals and principles" section
 
-Describe the target's purpose and responsibilities, with the target as the subject: "Preserves the rationale future maintainers need," rather than "Preserve the rationale," which instructs the editor. Goals explain what makes the document useful; important constraints include the reasons they matter.
+Describe the target's purpose and boundaries, with the target as the subject: "Preserves the rationale future maintainers need," rather than "Preserve the rationale," which instructs the editor. Goals explain what makes the document useful; important constraints include the reasons they matter.
 
-The test is whether this context helps an editor recognize what a plausible rewrite could lose that matters. Details that would go stale as the target evolves without its purpose changing belong to the target or its sources, not here.
+The test is what an editor who has already read the target still could not recover from it alone: audience or environment constraints, the failure mode the document prevents, boundaries with neighboring documents, or why a non-obvious constraint exists. Paraphrasing the target's sections or rules at a higher level of abstraction is still repetition, not editing context; details that would go stale as the target evolves without its purpose changing belong to the target or its sources, not here.
 
 ### "AiDocFormat" section
 
