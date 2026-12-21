@@ -112,6 +112,88 @@ class BuildTests(unittest.TestCase):
             self.assertIn("Online", (tree / "web/skills/run/SKILL.md").read_text())
         self.assertEqual(validate_pi_distribution(self.source, output / "pi", output), 2)
 
+    def test_files_package_outputs_but_still_compose_private_fragments(self) -> None:
+        self.plugin('base', 'name: base\ndescription: Base\n')
+        self.plugin('web', 'name: web\ndescription: Web\n')
+        self.write('base/skills/run/.marketplace-build.yml', (
+            'vars: {env: base}\nfiles:\n  - SKILL.md\n  - routes/\n'
+        ))
+        self.write('web/skills/run/.marketplace-build.yml', (
+            'source: ../../../base/skills/run\nvars: {env: web}'
+        ))
+        self.write('base/skills/run/SKILL.md', skill(body='[Run](routes/run.md)'))
+        self.write('base/skills/run/routes/run.md', (
+            "{% set mode = 'run' %}{% include '../parts/one.md' %}"
+        ))
+        self.write('base/skills/run/parts/one.md', "{% include 'two.md' %}")
+        self.write('base/skills/run/parts/two.md', '{{ env }} {{ mode }}')
+        self.write('base/skills/run/routes/assets/data.bin', b'data')
+        self.write('base/skills/run/draft.md', '{{ never_rendered }}')
+        output = self.base / 'output'
+        preview = build(self.source, output, dry_run=True, now=NOW)
+        self.assertEqual(preview, build(self.source, output, now=NOW))
+        for host in HOSTS:
+            for plugin in ('base', 'web'):
+                folder = output / host / plugin / 'skills/run'
+                self.assertEqual((folder / 'routes/run.md').read_text(), f'{plugin} run')
+                self.assertEqual((folder / 'routes/assets/data.bin').read_bytes(), b'data')
+                self.assertFalse((folder / 'parts').exists())
+                self.assertFalse((folder / 'draft.md').exists())
+        pi = output / 'pi'
+        self.assertEqual(validate_pi_distribution(self.source, pi, output), 2)
+        (pi / 'web/skills/run/draft.md').write_text('leaked')
+        with self.assertRaisesRegex(ValueError, 'must not be published'):
+            validate_pi_distribution(self.source, pi, output)
+        self.write('base/skills/run/routes/run.md', "{% include '../parts/one.md' %}")
+        with self.assertRaisesRegex(ValueError, "'mode' is undefined"):
+            build(self.source, output, dry_run=True, now=NOW)
+
+    def test_runtime_links_cannot_reach_unlisted_files(self) -> None:
+        self.plugin()
+        self.write('main/skills/run/.marketplace-build.yml', 'files: [SKILL.md]')
+        self.write('main/skills/run/parts/private file.md', 'private')
+        self.write('main/skills/run/SKILL.md', skill(body="{% include 'parts/body.md' %}"))
+        self.write('main/skills/run/parts/body.md', '`[example](private%20file.md)`')
+        build(self.source, dry_run=True, now=NOW)
+        for path, text in (
+            ('main/skills/run/parts/body.md', '[link](private%20file.md#section)'),
+            ('main/skills/run/SKILL.md', skill(body='[link](parts/private%20file.md)')),
+            ('main/doc.md', '![img](skills/run/parts/image.jpg)'),
+        ):
+            with self.subTest(path=path):
+                self.write(path, text)
+                with self.assertRaisesRegex(ValueError, 'excluded by files'):
+                    build(self.source, dry_run=True, now=NOW)
+                self.write(path, skill() if path.endswith('SKILL.md') else '')
+
+    def test_mount_files_replace_defaults_and_nested_lists_only_narrow(self) -> None:
+        self.plugin()
+        self.write('main/skills/run/.marketplace-build.yml', (
+            'source: ../../../@common/run\nfiles: [SKILL.md, docs/one.md, assets/]'
+        ))
+        self.write('@common/run/.marketplace-build.yml', 'files: [SKILL.md, private.md]')
+        self.write('@common/run/SKILL.md', skill())
+        self.write('@common/run/private.md', 'private')
+        self.write('@common/run/docs/.marketplace-build.yml', 'source: ../../docs')
+        self.write('@common/docs/.marketplace-build.yml', 'files: [one.md, two.md]')
+        self.write('@common/docs/one.md', 'one')
+        self.write('@common/docs/two.md', 'two')
+        self.write('@common/run/assets/.marketplace-build.yml', 'files: [data.bin]')
+        self.write('@common/run/assets/data.bin', b'data')
+        self.write('@common/run/assets/draft.bin', b'draft')
+        output = self.base / 'output'
+        build(self.source, output, now=NOW)
+        folder = output / 'pi/main/skills/run'
+        self.assertEqual({p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()},
+                         {'SKILL.md', 'docs/one.md', 'assets/data.bin'})
+        self.assertEqual(validate_pi_distribution(self.source, output / 'pi', output), 1)
+        self.write('main/skills/run/.marketplace-build.yml', (
+            'source: ../../../@common/run\nfiles: [SKILL.md, docs/missing.md]'
+        ))
+        with self.assertRaisesRegex(ValueError, 'docs/missing.md'):
+            build(self.source, output, now=NOW)
+        self.assertTrue((folder / 'docs/one.md').exists())
+
     def test_mounted_skill_variables_includes_and_resources(self) -> None:
         self.plugin()
         self.write(".marketplace-build.yml", "vars: {root: global, parent: global}")

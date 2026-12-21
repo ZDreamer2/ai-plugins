@@ -133,8 +133,8 @@ def build(
     agy_manifests = [
         agy_plugin_metadata(plugin) for plugin in inventory.plugins
     ]
-    entries, excluded_inputs = (
-        source_entries(source, output) if inventory.plugins else ((), ())
+    entries, excluded_inputs, hidden = (
+        source_entries(source, output) if inventory.plugins else ((), (), frozenset())
     )
     published = frozenset(entry.relative for entry in entries if not entry.directory)
     preflight_pi(inventory, published=published)
@@ -177,7 +177,7 @@ def build(
     if inventory.plugins:
         for host, tree in zip(hosts, trees):
             count, generated, report = render_tree(
-                inventory, entries, tree, host, dry_run, readmes.get(host),
+                inventory, entries, tree, host, dry_run, readmes.get(host), hidden=hidden,
             )
             metadata: dict[str, str] = {}
 

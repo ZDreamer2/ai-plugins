@@ -19,7 +19,8 @@ File rendering selects case-sensitive .md paths;
 render_file_result strips build-only frontmatter, composes Markdown with Jinja unless disabled,
 then runs placeholders, host adaptation and scanning,
 returning content, extra_files (relative to the document folder) and findings.
-The tree owner writes companions and aggregates findings. render_file returns
+The tree owner uses validate_resource_links on the finished Markdown to reject
+links into excluded trees, writes companions and aggregates findings. render_file returns
 only the complete pipeline's content. render_markdown intentionally exposes
 only reusable editing-context stripping and shared includes/placeholders,
 without selection or adaptation. Included documents lose editing context before
@@ -46,12 +47,13 @@ from ._constructs import (
     AgyConstruct, AgyConstructFinding, CodexConstruct, CodexConstructFinding,
     PiConstruct, PiConstructFinding, scan_agy, scan_codex, scan_pi,
 )
+from ._links import validate_resource_links
 from ._markdown import render_file, render_file_result, render_markdown
 from ._pi import pi_package_metadata, pi_plugin_metadata, preflight_pi
 from ._result import FileRendering
 
 __all__ = [
-    "render_file", "render_file_result", "render_markdown", "FileRendering",
+    "render_file", "render_file_result", "render_markdown", "FileRendering", "validate_resource_links",
     "claude_plugin_metadata", "claude_marketplace_metadata",
     "codex_plugin_metadata", "codex_marketplace_metadata", "CodexConstruct",
     "CodexConstructFinding", "scan_codex",

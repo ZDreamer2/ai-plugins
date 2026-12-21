@@ -1,13 +1,27 @@
 """Rebase authored Markdown destinations without changing literal code or prose."""
 
 from collections.abc import Callable
+from pathlib import PurePosixPath
 import posixpath
 import re
+from urllib.parse import unquote
 
 
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _DEFINITION = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*")
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+
+
+def validate_resource_links(text: str, source: str, hidden: frozenset[str]) -> None:
+    """Reject references to build-only paths in the final, composed Markdown."""
+    def check(target: str) -> None:
+        path = PurePosixPath(posixpath.normpath(unquote(target)))
+        if any(str(part) in hidden for part in (path, *path.parents)):
+            raise ValueError(f"{source}: link target {target!r} is excluded by files.")
+
+    # Reuse the Markdown scanner, discarding rewritten text to preserve spelling.
+    if '](' in text or ']:' in text:
+        rebase_links(text, source, source, check)
 
 
 def rebase_links(

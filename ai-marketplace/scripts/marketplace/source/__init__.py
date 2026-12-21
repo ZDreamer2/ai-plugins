@@ -1,11 +1,12 @@
 """Intent: expose source facts and separate Git-derived publishing identity.
 
 Usage:
-    from marketplace.source import discover_source, resolve_folder, resolve_identity
+    from marketplace.source import discover_source, resolve_folder, resolve_identity, resolve_resources
 
     source = discover_source("/path/to/marketplace", excluded_dirs=("@build",))
     raw_manifest = source.plugins[0].manifest
     folder, variables = resolve_folder(source.directory, "plugin/skills/run")
+    directory, allowed_names = resolve_resources(source.directory, "plugin/skills/run")
     publishing = resolve_identity(source)
 
 Source roots and entry points use logical relative POSIX paths. Discovery
@@ -21,7 +22,7 @@ missing configuration uses MarketplaceIdentity defaults. Present configuration
 requires exactly name, owner, description, display_name and pi_package_prefix.
 """
 
-from ._folders import BUILD_CONFIG, is_authoring_path, resolve_folder
+from ._folders import BUILD_CONFIG, is_authoring_path, resolve_folder, resolve_resources
 from ._identity import resolve_identity
 from ._inventory import (
     SourceInventory,
@@ -39,7 +40,7 @@ from ._manifest import read_manifest
 from ._marketplace_identity import MarketplaceIdentity, read_marketplace_identity
 
 __all__ = [
-    "BUILD_CONFIG", "resolve_folder",
+    "BUILD_CONFIG", "resolve_folder", "resolve_resources",
     "SourceInventory", "SourcePlugin", "read_manifest", "discover_source",
     "is_authoring_path", "plugin_name", "plugin_root_of", "source_skill_name", "pi_skill_name",
     "pi_skill_for_invocation", "codex_skill_names", "pi_source_skill_names",

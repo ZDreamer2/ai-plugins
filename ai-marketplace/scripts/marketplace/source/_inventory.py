@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 import posixpath
 from typing import Any, Iterable
 
-from ._folders import _is_authoring_directory, is_authoring_path, resolve_folder
+from ._folders import BUILD_CONFIG, _is_authoring_directory, is_authoring_path, resolve_resources
 from ._manifest import read_manifest
 
 
@@ -69,6 +69,7 @@ def discover_source(
         )
 
     manifests: list[Path] = []
+    restricted: set[Path] = set()
 
     def walk_error(error: OSError) -> None:
         raise error
@@ -87,6 +88,12 @@ def discover_source(
             and not (current_path / name).is_symlink()
             and (current_path / name) not in exclusions
         ]
+        # A parent can select a deep path without a marker at every level.
+        if BUILD_CONFIG in files or current_path.parent in restricted:
+            _, allowed = resolve_resources(directory, current_path.relative_to(directory))
+            if allowed is not None:
+                restricted.add(current_path)
+                dirs[:] = [name for name in dirs if name in allowed]
         manifest = current_path / "ai-plugin.yml"
         if ("ai-plugin.yml" in files and manifest.is_file()
                 and not excluded_entry(manifest, manifest_exclusions)):
@@ -98,15 +105,19 @@ def discover_source(
         root = plugin_dir.relative_to(directory)
 
         def entries(group: str, names: tuple[str, ...]) -> Iterable[str]:
-            parent, _ = resolve_folder(directory, root / group)
+            parent, allowed = resolve_resources(directory, root / group)
             if not parent.is_dir() or excluded_entry(parent):
                 return
             for child in parent.iterdir():
+                if allowed is not None and child.name not in allowed:
+                    continue
                 if child.name.startswith(".") or not child.is_dir() or excluded_entry(child):
                     continue
                 logical = root / group / child.name
-                folder, _ = resolve_folder(directory, logical)
+                folder, resources = resolve_resources(directory, logical)
                 for name in names:
+                    if resources is not None and name not in resources:
+                        continue
                     path = folder / name
                     if path.is_file() and not excluded_entry(path):
                         yield f"{group}/{child.name}/{name}"
@@ -115,7 +126,7 @@ def discover_source(
             path.rpartition("/")[0] for path in entries("skills", ("SKILL.md",))
         ))
         extensions = tuple(sorted(entries("extensions", ("index.js", "index.mjs", "index.ts"))))
-        bin_dir, _ = resolve_folder(directory, root / "bin")
+        bin_dir, commands = resolve_resources(directory, root / "bin")
         bin_commands = tuple(sorted(
             path.name
             for path in (
@@ -123,7 +134,8 @@ def discover_source(
                 if bin_dir.is_dir() and not excluded_entry(bin_dir)
                 else ()
             )
-            if not path.name.startswith(".") and path.is_file()
+            if (commands is None or path.name in commands)
+            and not path.name.startswith(".") and path.is_file()
             and os.access(path, os.X_OK) and not excluded_entry(path)
         ))
         plugins.append(SourcePlugin(

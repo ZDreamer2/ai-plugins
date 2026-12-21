@@ -9,7 +9,7 @@ from typing import Any
 
 from marketplace.source import (
     BUILD_CONFIG, MarketplaceIdentity, SourcePlugin, discover_source,
-    is_authoring_path, plugin_name, read_marketplace_identity, resolve_folder,
+    is_authoring_path, plugin_name, read_marketplace_identity, resolve_resources,
 )
 
 
@@ -175,7 +175,7 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
     exclude_output = _within(output, source)
 
     def walk(relative: Path, ancestors: frozenset[Path]) -> None:
-        directory, _ = resolve_folder(source, Path(plugin.root) / relative)
+        directory, allowed = resolve_resources(source, Path(plugin.root) / relative)
         try:
             origin = directory.resolve(strict=True)
         except (OSError, RuntimeError) as error:
@@ -185,7 +185,14 @@ def _assert_resources(plugin: SourcePlugin, package: Path, output: Path,
         if origin in ancestors:
             raise ValueError(f"Source directory symlink cycle at '{directory}'.")
         ancestors = ancestors | {origin}
+        if allowed is not None:
+            generated = {'package.json', '.pi-plugin'} if relative == Path() else set()
+            for child in _children(package / relative, 'bundled Pi directory'):
+                if child.name not in allowed and child.name not in generated:
+                    raise ValueError(f"Unlisted Pi resource must not be published: '{child}'.")
         for path in _children(directory, 'source resource directory'):
+            if allowed is not None and path.name not in allowed:
+                continue
             try:
                 # Finder's notName applies to files (including dangling file
                 # links), while a directory with this name still has resources.

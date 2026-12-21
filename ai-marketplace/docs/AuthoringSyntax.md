@@ -82,7 +82,7 @@ The builder renders Markdown bodies with Jinja by default. Set `build-template: 
 
 ### Folder variables and mounts
 
-Any source directory can contain a `.marketplace-build.yml` with `vars`, `source` or both. For example:
+Any source directory can contain a `.marketplace-build.yml` with `vars`, `source`, `files` or a combination of them. For example:
 
 ```yaml
 # web/skills/run/.marketplace-build.yml
@@ -94,3 +94,18 @@ vars:
 - `vars` maps Python identifiers other than `build` to Jinja values. Variables cascade from the marketplace root to the output document's directory; deeper definitions win.
 - `source` mounts an existing directory by a relative POSIX path from the config's directory. The config MUST be the only entry there. Targets MUST stay inside the marketplace, outside `.ai-doc-meta` and `*.eval` directories, and MUST NOT form cycles. A mounted skill's `name` MUST match the consuming skill directory.
 - At each mount, the source directory's own `vars` supply defaults, without its ancestors. The consuming ancestors override those defaults, then the mount's `vars` apply, then deeper directories override as usual.
+
+### Distribution files
+
+Use `files` to ship only selected resources. For example, keep fragments beside the skill but distribute only the entry and assembled routes:
+
+```yaml
+# base/skills/run/.marketplace-build.yml
+files:
+  - SKILL.md
+  - routes/
+```
+
+- `files` is a nonempty list of existing literal POSIX paths relative to this directory. Use `/` at the end to require a directory. Directories include their descendants. Absolute paths, `.` and `..` components, backslashes and globs are invalid.
+- Unlisted files remain available to Jinja includes but are not rendered or copied separately. Runtime links must point to shipped resources. Authoring exclusions still apply; host-generated metadata is unaffected.
+- A mount inherits the mounted directory's list unless it supplies its own replacement list. Lists in enclosing directories still apply: a nested list can narrow the selection, not expand it. With no applicable list, normal packaging is unchanged.

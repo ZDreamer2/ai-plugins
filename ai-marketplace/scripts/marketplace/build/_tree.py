@@ -6,11 +6,11 @@ from pathlib import Path
 import shutil
 
 from marketplace.source import (
-    SourceInventory, is_authoring_path, plugin_root_of, resolve_folder,
+    SourceInventory, is_authoring_path, plugin_root_of, resolve_resources,
 )
 
 from ._reports import AgyConstructReport, CodexConstructReport, PiConstructReport
-from .rendering import render_file_result
+from .rendering import render_file_result, validate_resource_links
 
 
 _VCS_DIRS = {
@@ -28,14 +28,15 @@ class SourceEntry:
 
 def source_entries(
     source: Path, output: Path,
-) -> tuple[tuple[SourceEntry, ...], tuple[Path, ...]]:
-    """Return origin-sorted logical copies and additional protected inputs."""
+) -> tuple[tuple[SourceEntry, ...], tuple[Path, ...], frozenset[str]]:
+    """Return logical copies, protected inputs and roots hidden by files lists."""
     entries: list[SourceEntry] = []
+    hidden: set[str] = set()
     excluded_inputs: set[Path] = set()
     exclude_output = output.is_relative_to(source)
 
     def walk(logical: Path, ancestors: frozenset[Path]) -> None:
-        folder, _ = resolve_folder(source, logical, inputs=excluded_inputs)
+        folder, allowed = resolve_resources(source, logical, inputs=excluded_inputs)
         origin = folder.resolve(strict=True)
         if exclude_output and origin.is_relative_to(output):
             raise ValueError(f"Output '{output}' overlaps source input '{folder}'.")
@@ -64,6 +65,11 @@ def source_entries(
                 continue
             if is_authoring_path(source, path, resolved):
                 continue
+            if allowed is not None and path.name not in allowed:
+                # Build-only fragments remain inputs, never standalone renders.
+                hidden.add(relative)
+                excluded_inputs.add(path)
+                continue
             if path.name != "ai-plugin.yml":
                 entries.append(SourceEntry(path, relative, directory))
             if directory:
@@ -78,7 +84,7 @@ def source_entries(
             origin = entry.path
         return os.fsencode(origin), os.fsencode(entry.relative)
 
-    return tuple(sorted(entries, key=order)), tuple(excluded_inputs)
+    return tuple(sorted(entries, key=order)), tuple(excluded_inputs), frozenset(hidden)
 
 
 def make_directory(path: Path) -> None:
@@ -113,6 +119,7 @@ def replace_tree(path: Path) -> None:
 def render_tree(
     inventory: SourceInventory, entries: tuple[SourceEntry, ...],
     tree: Path, host: str, dry_run: bool, readme: str | None = None,
+    *, hidden: frozenset[str],
 ) -> tuple[
     int, tuple[str, ...],
     CodexConstructReport | PiConstructReport | AgyConstructReport | None,
@@ -139,6 +146,8 @@ def render_tree(
         if entry.relative.endswith(".md"):
             text = entry.path.read_bytes().decode("utf-8", "surrogateescape")
             result = render_file_result(text, entry.relative, host, inventory, published=published)
+            if hidden:
+                validate_resource_links(result.content, entry.relative, hidden)
             owner = plugin_root_of(inventory, str(Path(entry.relative).parent))
             if report is not None:
                 report.add(entry.relative, owner, result.findings)

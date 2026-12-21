@@ -25,6 +25,7 @@ IMPORTANT: AuthoringSyntax.md is authored as the final reader-facing text, with 
 The following marketplace-root implementation paths support maintenance of the shared contract, not ordinary use of the guide.
 
 - `ai-marketplace/scripts/marketplace/build/rendering/_placeholders.py` - When changing marker rules, verify vocabulary, argument syntax, host values, escaping and diagnostics
+- `ai-marketplace/scripts/marketplace/source/_folders.py` and `ai-marketplace/scripts/marketplace/build/_tree.py` - When changing folder configuration, distinguish build inputs from distributed resources and verify mount inheritance.
 - `ai-marketplace/scripts/marketplace/build/rendering/_templates.py` - When changing include rules, verify placement, target validation, nesting and host selection
 - `ai-marketplace/scripts/marketplace/build/rendering/_links.py` - When changing included link semantics, verify logical source bases, Markdown destination parsing and literal-code preservation
 - `ai-marketplace/scripts/marketplace/build/rendering/_codex.py` and `ai-marketplace/scripts/marketplace/build/rendering/_pi.py` - When changing skill rules, verify host frontmatter adaptation, namespacing and validation

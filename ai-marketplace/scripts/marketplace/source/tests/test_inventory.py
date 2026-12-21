@@ -16,6 +16,7 @@ from marketplace.source import (
     plugin_name,
     plugin_root_of,
     resolve_folder,
+    resolve_resources,
     source_skill_name,
 )
 
@@ -79,6 +80,39 @@ class InventoryTests(unittest.TestCase):
                 self.write("mount/.marketplace-build.yml", config)
                 with self.assertRaisesRegex(ValueError, r"\.marketplace-build\.yml"):
                     resolve_folder(self.root, "mount")
+
+    def test_files_require_existing_literal_paths(self) -> None:
+        self.write('body/SKILL.md')
+        self.write('body/.ai-doc-meta/secret.md')
+        (self.root / 'body/outside').symlink_to(self.root.parent)
+        for files in (
+            'null', '[]', '{}', 'SKILL.md', '[1]', "['']", '[missing.md]',
+            '[SKILL.md/]', '[not/a/file]', '[/tmp]', '[../body]', '[./SKILL.md]',
+            '[nested//doc]', r"['bad\path']", "['*.md']", '[outside/]',
+            '[.marketplace-build.yml]', '[.ai-doc-meta/secret.md]',
+        ):
+            with self.subTest(files=files):
+                self.write('body/.marketplace-build.yml', 'files: ' + files)
+                with self.assertRaisesRegex(ValueError, r'\.marketplace-build\.yml'):
+                    resolve_resources(self.root, 'body')
+
+    def test_files_filter_discovered_entry_points(self) -> None:
+        self.write('plugin/ai-plugin.yml')
+        self.write('plugin/.marketplace-build.yml', (
+            'files: [skills/run/, extensions/ext/index.js, bin/shipped]'
+        ))
+        self.write('plugin/skills/run/SKILL.md')
+        self.write('plugin/skills/private/SKILL.md')
+        self.write('plugin/extensions/ext/index.js')
+        self.write('plugin/extensions/ext/index.ts')
+        self.write('plugin/bin/shipped').chmod(0o755)
+        self.write('plugin/bin/private').chmod(0o755)
+        self.write('plugin/skills/private/ai-plugin.yml', 'name: private')
+        plugins = discover_source(self.root).plugins
+        self.assertEqual(len(plugins), 1)
+        self.assertEqual(plugins[0].skills, ('skills/run',))
+        self.assertEqual(plugins[0].extensions, ('extensions/ext/index.js',))
+        self.assertEqual(plugins[0].bin_commands, ('shipped',))
 
     def test_folder_resolution_canonicalizes_root_and_bounds_config_symlinks(self) -> None:
         source = self.root / "source"
